@@ -1,11 +1,11 @@
 // Keeps the rd.brew app on the phone: it opens instantly, with or without signal.
 // Every publish changes VERSION, so the phone downloads the new app in the background and the app offers "Reload".
 // Database calls (supabase.co) are never touched here; sales wait in the app's own outbox instead.
-const VERSION = 'v20261211-2';
+const VERSION = 'v20261211-3';
 const CACHE = `rdbrew-app-${VERSION}`;
 const APP = [
 	'./', './index.html', './app.css', './manifest.webmanifest',
-	'./main.js', './core.js', './sell.js', './today.js', './money.js', './menu.js', './more.js',
+	'./main.js', './core.js', './sell.js', './today.js', './money.js', './menu.js', './more.js', './photos.js',
 	'../config.js', '../lib/db.js', '../lib/rest.js', '../lib/data.js', '../lib/till.js',
 	'../assets/icon.png',
 	...['cml', 'amr', 'ora', 'aco', 'lat', 'spl', 'moc', 'cap'].map((c) => `../assets/cups/t/${c}.jpg`),

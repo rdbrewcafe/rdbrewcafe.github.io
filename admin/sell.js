@@ -3,6 +3,7 @@
 import {h, $, peso, uuid, buzz, toast, failed, openSheet, closeSheet, state, emit, queue, supabase, lowStock, thumb} from './core.js';
 import {orderTotal, orderCups, cashOptions, manilaDay} from '../lib/till.js';
 import {visibleItems} from '../lib/data.js';
+import {addPhotoTo} from './photos.js';
 
 let order = []; // [{key, code, name, price, qty, temp, sweet, iced, hot}]
 const SWEET = [100, 50, 0];
@@ -110,7 +111,12 @@ function payCash(total) {
 function payQr(total) {
 	openSheet(`QR · ${peso(total)}`, h('div', {class: 'stack'},
 		h('p', {class: 'big-note'}, `Check ${peso(total)} came in on GCash or MariBank before tapping.`),
-		h('button', {type: 'button', class: 'btn big', onclick: () => { record('qr', total, total); closeSheet(); }}, 'Received · save sale')));
+		h('button', {type: 'button', class: 'btn big', onclick: () => { record('qr', total, total); closeSheet(); }}, 'Received · save sale'),
+		h('button', {type: 'button', class: 'btn big ghost', onclick: () => {
+			const row = record('qr', total, total);
+			closeSheet();
+			addPhotoTo('sales', row, queue); // opens the camera straight from this tap
+		}}, '📷 Received + photo of proof')));
 }
 
 function record(method, total, paid) {
@@ -136,6 +142,7 @@ function record(method, total, paid) {
 		action: 'Undo',
 		onAction: () => { row.voided = true; queue('sales', {...row}); emit('money'); toast('Sale undone'); },
 	});
+	return row;
 }
 
 async function toggleSoldOut(d) {

@@ -6,6 +6,7 @@ import {renderToday} from './today.js';
 import {renderMoney} from './money.js';
 import {renderMenu} from './menu.js';
 import {renderMore, setMorePage} from './more.js';
+import {uploadPending} from './photos.js';
 
 const VIEWS = {sell: renderSell, today: renderToday, money: renderMoney, menu: renderMenu, more: renderMore};
 let current = 'sell';
@@ -97,6 +98,7 @@ document.addEventListener('visibilitychange', () => {
 	if (document.visibilityState !== 'visible' || !document.body.classList.contains('in')) return;
 	Promise.all([loadStatus(), loadMenu(), loadToday(), loadStock()]).then(renderTop);
 	flush();
+	uploadPending();
 });
 
 // offline: keep the app itself on the phone so it opens at the trunk without signal

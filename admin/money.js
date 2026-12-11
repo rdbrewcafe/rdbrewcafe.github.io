@@ -1,6 +1,7 @@
 // Money: today's totals, starting cash, expenses, counting the cash box, and today's book (with void).
 import {h, peso, uuid, toast, failed, openSheet, closeSheet, state, emit, queue, supabase, pendingRows} from './core.js';
 import {summarizeDay, manilaDay} from '../lib/till.js';
+import {addPhotoTo, showPhoto, shrink, pickPhoto, keepPhoto, photoPath} from './photos.js';
 
 const CATS = [['milk', 'Milk'], ['ice', 'Ice'], ['cups', 'Cups & lids'], ['beans', 'Beans'], ['gas', 'Gas'], ['other', 'Other']];
 const time = (iso) => new Date(iso).toLocaleTimeString('en-PH', {timeZone: 'Asia/Manila', hour: 'numeric', minute: '2-digit'});
@@ -62,9 +63,14 @@ export function renderMoney(root) {
 			emit('money');
 			toast('Voided');
 		});
+		const table = kind === 'sale' ? 'sales' : 'expenses';
+		const wantsPhoto = !r.voided && (kind === 'exp' || r.method !== 'cash');
+		const photoBtn = r.photo
+			? h('button', {type: 'button', class: 'pic', 'aria-label': 'See photo', onclick: () => showPhoto(r.photo, kind === 'sale' ? 'Proof of payment' : 'Receipt')}, '📎')
+			: wantsPhoto ? h('button', {type: 'button', class: 'pic add', 'aria-label': 'Add photo', onclick: async () => { if (await addPhotoTo(table, r, queue)) emit('money'); }}, '📷') : null;
 		book.append(h('div', {class: `entry ${kind}${r.voided ? ' voided' : ''}`},
 			h('span', {class: 't'}, time(r.created_at)),
-			h('span', {class: 'w'}, what),
+			h('span', {class: 'w'}, what, photoBtn),
 			h('b', {class: 'a'}, `${kind === 'exp' ? '−' : ''}${peso(kind === 'sale' ? r.total : r.amount)}`),
 			r.voided ? h('span', {class: 'v'}, 'void') : del));
 	});
@@ -76,6 +82,13 @@ function addExpense() {
 	const amount = h('input', {type: 'number', inputmode: 'numeric', min: 1, placeholder: '₱', 'aria-label': 'Amount'});
 	const note = h('input', {type: 'text', maxlength: 60, placeholder: 'optional note', 'aria-label': 'Note'});
 	const box = h('input', {type: 'checkbox', checked: true});
+	let receipt = null;
+	const snap = h('button', {type: 'button', class: 'btn ghost', onclick: async () => {
+		const file = await pickPhoto();
+		if (!file) return;
+		receipt = await shrink(file);
+		snap.textContent = receipt ? '✓ Receipt photo added · retake' : '📷 Photo of receipt';
+	}}, '📷 Photo of receipt (optional)');
 	const cats = h('div', {class: 'seg wrap'}, CATS.map(([k, label]) => h('button', {type: 'button', class: k === cat ? 'on' : '', onclick: (e) => {
 		cat = k; cats.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === e.currentTarget));
 	}}, label)));
@@ -84,12 +97,13 @@ function addExpense() {
 		const amt = Math.round(Number(amount.value) || 0);
 		if (amt <= 0) return toast('Type the amount first.', {bad: true});
 		const row = {id: uuid(), created_at: new Date().toISOString(), day: manilaDay(), category: cat, amount: amt, from_box: box.checked, note: note.value.trim(), voided: false};
+		if (receipt) { row.photo = photoPath('expenses', row); keepPhoto(row.photo, receipt); }
 		state.expenses = [row, ...state.expenses];
 		queue('expenses', row);
 		emit('money');
 		closeSheet();
 		toast(`Expense ${peso(amt)} saved`);
-	}}, cats, h('label', {}, 'Amount', amount), note, h('label', {class: 'switch'}, 'Paid from the cash box', box), h('button', {type: 'submit', class: 'btn big'}, 'Save expense')));
+	}}, cats, h('label', {}, 'Amount', amount), note, h('label', {class: 'switch'}, 'Paid from the cash box', box), snap, h('button', {type: 'submit', class: 'btn big'}, 'Save expense')));
 }
 
 function countCash(expected) {
