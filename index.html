@@ -30,6 +30,44 @@
 }
 </script>
 <script type="module" src="app.js"></script>
+<script>
+// Phone check: open https://rdbrewcafe.github.io/#check and screenshot the box (appears after ~10 s). Normal visits skip this.
+(function () {
+	if (location.hash !== '#check') return;
+	var errs = [];
+	window.addEventListener('error', function (e) {
+		var t = e.target;
+		if (t && t !== window && (t.src || t.href)) errs.push('failed to load ' + (t.src || t.href));
+		else errs.push((e.message || 'error') + ' @' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || ''));
+	}, true);
+	window.addEventListener('unhandledrejection', function (e) { errs.push('promise: ' + ((e.reason && e.reason.message) || e.reason)); });
+	var pct = function () { var p = document.getElementById('pct'); return p ? p.textContent : '?'; };
+	window.addEventListener('load', function () {
+		var first = '';
+		setTimeout(function () { first = pct(); }, 7000);
+		setTimeout(function () {
+			var g = document.createElement('canvas').getContext('webgl2');
+			var msg = document.getElementById('msg');
+			var info = [
+				'rd.brew phone check',
+				'cup moving: ' + (first !== pct() ? 'YES' : 'NO') + ' (' + first + ' -> ' + pct() + ')',
+				'reduce motion: ' + (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'ON' : 'off'),
+				'3D (webgl2): ' + (g ? 'yes' : 'NO'),
+				'import maps: ' + (window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('importmap') ? 'yes' : 'NO'),
+				'cup message: ' + (msg && msg.hidden ? '(gone, cup loaded)' : msg ? msg.textContent : '?'),
+				'menu cards: ' + document.querySelectorAll('#menu li').length,
+				'screen: ' + innerWidth + 'x' + innerHeight + ' @' + devicePixelRatio,
+				'phone: ' + navigator.userAgent,
+				'errors: ' + (errs.join(' | ') || 'none'),
+			];
+			var box = document.createElement('pre');
+			box.style.cssText = 'position:fixed;z-index:99;left:8px;right:8px;top:8px;max-height:75vh;overflow:auto;background:#fff;color:#000;font:13px/1.45 monospace;padding:12px;border:3px solid #C86F6A;border-radius:8px;white-space:pre-wrap;word-break:break-word';
+			box.textContent = info.join('\n');
+			document.body.appendChild(box);
+		}, 10000);
+	});
+})();
+</script>
 </head>
 <body>
 
