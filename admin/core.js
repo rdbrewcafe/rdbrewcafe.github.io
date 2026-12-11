@@ -1,0 +1,163 @@
+// Shared plumbing for the rd.brew app: data, the offline outbox, and small UI helpers.
+import {supabase, connected} from '../lib/db.js';
+import {manilaDay, addDays} from '../lib/till.js';
+
+export {supabase, connected};
+
+// ---------- tiny DOM helper ----------
+// h('div', {class: 'x', onclick}, 'text', child) — strings become text nodes, so database text is never parsed as HTML.
+export function h(tag, attrs = {}, ...kids) {
+	const n = document.createElement(tag);
+	for (const [k, v] of Object.entries(attrs || {})) {
+		if (v == null || v === false) continue;
+		if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+		else if (k === 'class') n.className = v;
+		else if (k === 'style') n.style.cssText = v;
+		else if (k in n && typeof v !== 'string') n[k] = v;
+		else n.setAttribute(k, v === true ? '' : v);
+	}
+	kids.flat().forEach((c) => { if (c != null && c !== false) n.append(c instanceof Node ? c : document.createTextNode(String(c))); });
+	return n;
+}
+export const $ = (s, root = document) => root.querySelector(s);
+export const peso = (n) => `₱${Math.round(Number(n) || 0).toLocaleString('en-PH')}`;
+export const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+	const r = (Math.random() * 16) | 0;
+	return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+}));
+export const buzz = () => { try { navigator.vibrate?.(12); } catch {} };
+
+// ---------- toast ----------
+let toastTimer = 0;
+export function toast(text, {bad = false, action = '', onAction = null, ms = 0} = {}) {
+	const t = $('#toast');
+	t.textContent = '';
+	t.append(h('span', {}, text));
+	if (action && onAction) t.append(h('button', {type: 'button', onclick: () => { t.hidden = true; onAction(); }}, action));
+	t.classList.toggle('bad', bad);
+	t.hidden = false;
+	clearTimeout(toastTimer);
+	toastTimer = setTimeout(() => { t.hidden = true; }, ms || (bad ? 6000 : action ? 5000 : 2200));
+}
+export const failed = (error) => toast(`Couldn't save: ${error?.message || error}. Check your signal and try again.`, {bad: true});
+
+// ---------- bottom sheet ----------
+let sheetClose = null;
+export function openSheet(title, body, {onClose} = {}) {
+	closeSheet();
+	const root = $('#sheet');
+	root.textContent = '';
+	const close = () => { root.hidden = true; $('#sheet-bg').hidden = true; sheetClose = null; onClose?.(); };
+	root.append(h('div', {class: 'sheet-head'}, h('h2', {}, title), h('button', {type: 'button', class: 'x', 'aria-label': 'Close', onclick: close}, '×')), body);
+	root.hidden = false;
+	$('#sheet-bg').hidden = false;
+	sheetClose = close;
+	root.querySelector('input, button:not(.x)')?.focus({preventScroll: true});
+	return close;
+}
+export function closeSheet() { sheetClose?.(); }
+
+// ---------- shared state ----------
+export const state = {
+	menu: [], status: null, settings: null,
+	day: manilaDay(), sales: [], expenses: [], dayRow: null,
+	stock: [], schedule: [], spots: [],
+};
+export const bus = new EventTarget();
+export const emit = (what) => bus.dispatchEvent(new CustomEvent('change', {detail: what}));
+
+// ---------- offline outbox ----------
+// Sales and expenses are written here first (with an id made on the phone), then sent.
+// Sending the same row twice is harmless: it's an upsert on that id.
+const OUTBOX = 'rdbrew:outbox';
+const readBox = () => { try { return JSON.parse(localStorage.getItem(OUTBOX) || '[]'); } catch { return []; } };
+const writeBox = (b) => { try { localStorage.setItem(OUTBOX, JSON.stringify(b)); } catch {} };
+export const pendingCount = () => readBox().length;
+export const pendingRows = (table) => readBox().filter((x) => x.table === table).map((x) => x.row);
+
+export function queue(table, row) {
+	const box = readBox().filter((x) => !(x.table === table && x.row.id === row.id));
+	box.push({table, row});
+	writeBox(box);
+	emit('sync');
+	flush();
+}
+
+let flushing = false;
+export async function flush() {
+	if (flushing || !navigator.onLine) { emit('sync'); return; }
+	flushing = true;
+	try {
+		for (const item of readBox()) {
+			const {error} = await supabase.from(item.table).upsert(item.row);
+			if (error) break;
+			writeBox(readBox().filter((x) => !(x.table === item.table && x.row.id === item.row.id)));
+		}
+	} finally {
+		flushing = false;
+		emit('sync');
+	}
+}
+window.addEventListener('online', flush);
+setInterval(flush, 15000);
+
+// ---------- loading ----------
+const mergeById = (server, local) => {
+	const m = new Map(server.map((r) => [r.id, r]));
+	local.forEach((r) => m.set(r.id, r));
+	return [...m.values()].sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+};
+
+export async function loadMenu() {
+	const {data, error} = await supabase.from('menu_items').select('*').order('sort_order').order('name');
+	if (!error) { state.menu = data; emit('menu'); }
+	return error;
+}
+export async function loadStatus() {
+	const [s, g] = await Promise.all([
+		supabase.from('status').select('*').eq('id', 1).single(),
+		supabase.from('settings').select('*').eq('id', 1).single(),
+	]);
+	if (!s.error) state.status = s.data;
+	if (!g.error) state.settings = g.data;
+	emit('status');
+	return s.error || g.error;
+}
+export async function loadToday() {
+	state.day = manilaDay();
+	const [s, e, d] = await Promise.all([
+		supabase.from('sales').select('*').eq('day', state.day),
+		supabase.from('expenses').select('*').eq('day', state.day),
+		supabase.from('days').select('*').eq('day', state.day).maybeSingle(),
+	]);
+	state.sales = mergeById(s.data || [], pendingRows('sales').filter((r) => r.day === state.day));
+	state.expenses = mergeById(e.data || [], pendingRows('expenses').filter((r) => r.day === state.day));
+	state.dayRow = d.data || {day: state.day, float: 0, counted: null, note: ''};
+	emit('money');
+	return s.error || e.error || d.error;
+}
+export async function loadStock() {
+	const {data, error} = await supabase.from('stock_items').select('*').order('sort_order').order('name');
+	if (!error) { state.stock = data; emit('stock'); }
+	return error;
+}
+export async function loadSchedule() {
+	const from = manilaDay();
+	const {data, error} = await supabase.from('schedule').select('*').gte('day', addDays(from, -1)).lte('day', addDays(from, 14)).order('day');
+	if (!error) { state.schedule = data; emit('schedule'); }
+	return error;
+}
+export async function loadSpots() {
+	const {data} = await supabase.from('sales').select('spot, day').neq('spot', '').order('day', {ascending: false}).limit(300);
+	const fromSchedule = state.schedule.map((r) => r.spot);
+	state.spots = [...new Set([...(data || []).map((r) => r.spot), ...fromSchedule, state.status?.spot].filter(Boolean))].slice(0, 8);
+	emit('spots');
+}
+export async function loadAll() {
+	await Promise.all([loadMenu(), loadStatus(), loadToday(), loadStock(), loadSchedule()]);
+	loadSpots();
+	flush();
+}
+
+export const lowStock = () => state.stock.filter((s) => Number(s.qty) <= Number(s.low_at) && (Number(s.low_at) > 0 || Number(s.qty) <= 0));
+export const thumb = (code) => `../assets/cups/t/${String(code).toLowerCase()}.jpg`;

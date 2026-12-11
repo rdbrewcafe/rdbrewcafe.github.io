@@ -4,172 +4,58 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<title>rd.brew admin</title>
-<meta name="theme-color" content="#F7F5F0">
+<title>rd.brew app</title>
+<meta name="theme-color" content="#1F3536">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="rd.brew">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="../assets/icon.png">
+<link rel="apple-touch-icon" href="../assets/icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700;800;900&family=Geist+Mono:wght@400;500&display=swap">
-<style>
-:root {
-	--bg: #F7F5F0;
-	--card: #FFFFFF;
-	--ink: #18292A;
-	--soft: #3F5354;
-	--faint: #6F7B7A;
-	--hair: #DEDFDB;
-	--blush: #F0BFBC;
-	--green: #3F6464;
-	--bad: #9E3A35;
-	--grotesk: "Inter Tight", "Helvetica Neue", Arial, sans-serif;
-	--mono: "Geist Mono", ui-monospace, Menlo, Consolas, monospace;
-	color-scheme: light;
-}
-* { box-sizing: border-box; }
-[hidden] { display: none !important; }
-body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--grotesk); font-size: 16px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
-.wrap { max-width: 640px; margin: 0 auto; padding: 0 16px 120px; }
-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 16px; border-bottom: 1px solid var(--hair); margin-bottom: 18px; }
-header b { font-weight: 900; font-size: 22px; letter-spacing: -0.04em; }
-header b span { color: #C86F6A; }
-.mono { font-family: var(--mono); font-weight: 500; font-size: 11.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--faint); }
-a { color: var(--ink); }
-h2 { margin: 6px 0 14px; font-size: 24px; font-weight: 900; letter-spacing: -0.03em; }
-label { display: grid; gap: 6px; font-weight: 700; font-size: 14px; }
-label small { font-weight: 500; color: var(--faint); }
-input[type="text"], input[type="email"], input[type="password"], input[type="url"], input[type="number"], textarea {
-	font: inherit; font-weight: 500; width: 100%; padding: 12px 12px; border: 1px solid #C9CDC9; border-radius: 6px; background: var(--card); color: var(--ink);
-}
-textarea { min-height: 84px; resize: vertical; }
-input:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
-.stack { display: grid; gap: 14px; }
-.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-button { font: inherit; cursor: pointer; }
-.btn { font-weight: 800; padding: 12px 18px; border-radius: 6px; border: 1px solid var(--ink); background: var(--ink); color: var(--bg); }
-.btn.blush { background: var(--blush); border-color: var(--blush); color: var(--ink); }
-.btn.ghost { background: transparent; color: var(--ink); }
-.btn.small { padding: 8px 12px; font-size: 14px; }
-.btn.danger { background: transparent; color: var(--bad); border-color: var(--bad); }
-.btn.danger.armed { background: var(--bad); color: #fff; }
-.btn:disabled { opacity: 0.5; cursor: default; }
-.msg { min-height: 1.4em; font-weight: 700; }
-.msg.bad { color: var(--bad); }
-
-.tabs { position: sticky; top: 0; z-index: 3; display: flex; gap: 4px; overflow-x: auto; padding: 8px 0; margin: 0 -16px 16px; padding-inline: 16px; background: var(--bg); border-bottom: 1px solid var(--hair); scrollbar-width: none; }
-.tabs button { flex: none; font-weight: 800; font-size: 14px; padding: 9px 14px; border-radius: 999px; border: 1px solid var(--hair); background: var(--card); color: var(--ink); }
-.tabs button[aria-selected="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-
-.states { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.states button { padding: 16px 8px; border-radius: 8px; border: 2px solid var(--hair); background: var(--card); font-weight: 900; font-size: 15px; line-height: 1.2; color: var(--ink); }
-.states button small { display: block; font-family: var(--mono); font-weight: 500; font-size: 10.5px; letter-spacing: 0.08em; color: var(--faint); margin-top: 4px; }
-.states button[aria-pressed="true"] { border-color: var(--ink); background: var(--blush); }
-
-.card { background: var(--card); border: 1px solid var(--hair); border-radius: 8px; padding: 14px; display: grid; gap: 12px; }
-.card-head { display: flex; align-items: center; gap: 10px; }
-.card-head .sw { width: 6px; align-self: stretch; border-radius: 2px; background: var(--c, var(--green)); }
-.card-head b { font-size: 18px; font-weight: 900; letter-spacing: -0.02em; flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.card-head .tagout { font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; background: var(--ink); color: var(--bg); padding: 3px 8px; border-radius: 999px; }
-.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.checks { display: flex; gap: 16px; flex-wrap: wrap; }
-.checks label { display: flex; align-items: center; gap: 8px; font-weight: 700; }
-.checks input { width: 20px; height: 20px; accent-color: var(--green); }
-.switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--hair); border-radius: 6px; background: var(--bg); font-weight: 800; }
-.switch input { width: 22px; height: 22px; accent-color: var(--green); }
-.counter { justify-self: end; }
-
-#toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 9; max-width: calc(100% - 32px); padding: 12px 18px; border-radius: 999px; background: var(--ink); color: var(--bg); font-weight: 800; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
-#toast.bad { background: var(--bad); color: #fff; }
-.note { padding: 12px 14px; border-radius: 6px; background: #EFE9E1; color: var(--soft); font-size: 14px; }
-@media (prefers-reduced-motion: no-preference) { #toast { transition: opacity .2s; } }
-</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700;800;900&family=Geist+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="app.css">
+<script type="module" src="main.js"></script>
 </head>
-<body>
-<div class="wrap">
-	<header>
-		<b>rd<span>.</span>brew <span class="mono" style="color: var(--faint);">admin</span></b>
-		<a class="mono" href="../" target="_blank" rel="noopener">View site ↗</a>
-	</header>
+<body data-view="sell">
 
-	<!-- login -->
-	<section id="login" class="stack" hidden>
-		<h2>Log in</h2>
-		<p class="note" id="not-connected" hidden>The database isn't connected yet. Once the Supabase keys are added to <code>config.js</code>, this page will work.</p>
-		<form id="login-form" class="stack">
-			<label>Email <input type="email" id="login-email" autocomplete="username" value="rd.brewcafe@gmail.com" required></label>
-			<label>Password <input type="password" id="login-password" autocomplete="current-password" required></label>
-			<button class="btn" type="submit" id="login-btn">Log in</button>
-			<p class="msg bad" id="login-msg" role="alert"></p>
-		</form>
-	</section>
+<header class="top">
+	<span class="logo">rd<i></i>brew</span>
+	<button type="button" class="pill" id="status-pill" aria-label="Today's status, tap to change"><i></i><b>…</b></button>
+	<span class="sync" id="sync" hidden></span>
+</header>
 
-	<!-- app -->
-	<section id="app" hidden>
-		<nav class="tabs" role="tablist" aria-label="Admin sections">
-			<button role="tab" id="tab-today" aria-selected="true" aria-controls="panel-today">Today</button>
-			<button role="tab" id="tab-menu" aria-selected="false" aria-controls="panel-menu">Menu</button>
-			<button role="tab" id="tab-announce" aria-selected="false" aria-controls="panel-announce">Announcement</button>
-			<button role="tab" id="tab-links" aria-selected="false" aria-controls="panel-links">Links</button>
-			<button role="tab" id="tab-account" aria-selected="false" aria-controls="panel-account">Account</button>
-		</nav>
+<section id="login" class="login" hidden>
+	<h1>Log in</h1>
+	<p class="banner warn" id="not-connected" hidden>The database isn’t connected yet.</p>
+	<form id="login-form" class="stack">
+		<label>Email <input type="email" id="login-email" autocomplete="username" value="rd.brewcafe@gmail.com" required></label>
+		<label>Password <input type="password" id="login-password" autocomplete="current-password" required></label>
+		<button class="btn big" type="submit" id="login-btn">Log in</button>
+		<p class="msg" id="login-msg" role="alert"></p>
+	</form>
+	<p class="hint">Stays logged in on this phone. Tip: Share → “Add to Home Screen” to open it like an app.</p>
+</section>
 
-		<section role="tabpanel" id="panel-today" class="stack">
-			<h2>Today</h2>
-			<div class="states" id="states">
-				<button type="button" data-state="open" aria-pressed="false">Open na<small>Selling now</small></button>
-				<button type="button" data-state="sold_out" aria-pressed="false">Ubos na po!<small>Sold out</small></button>
-				<button type="button" data-state="closed" aria-pressed="false">No selling<small>Closed today</small></button>
-			</div>
-			<p class="mono">Tapping a status saves it right away.</p>
-			<form id="today-form" class="stack">
-				<label>Where we're parked <small>e.g. Petron, Session Road</small><input type="text" id="t-spot" maxlength="80"></label>
-				<label>Google Maps link <small>Share → Copy link in Google Maps</small><input type="url" id="t-map" placeholder="https://maps.app.goo.gl/…" maxlength="300"></label>
-				<label>Hours <small>e.g. 5–10 PM</small><input type="text" id="t-hours" maxlength="40"></label>
-				<label>Note <small>optional, e.g. "Back tomorrow 5 PM"</small><input type="text" id="t-note" maxlength="120"></label>
-				<button class="btn blush" type="submit">Save today</button>
-			</form>
-			<p class="mono" id="t-updated"></p>
-		</section>
+<main id="view" class="view"></main>
 
-		<section role="tabpanel" id="panel-menu" class="stack" hidden>
-			<h2>Menu</h2>
-			<p class="note">Sold out = shows on the site with a "Sold out" badge. Show on site off = hidden completely.</p>
-			<div id="menu-list" class="stack"></div>
-			<button class="btn ghost" type="button" id="add-item">+ Add drink</button>
-		</section>
+<div class="dock" id="dock" hidden></div>
 
-		<section role="tabpanel" id="panel-announce" class="stack" hidden>
-			<h2>Announcement</h2>
-			<form id="announce-form" class="stack">
-				<label>Text <small>One short line across the top of the site</small><textarea id="a-text" maxlength="140" placeholder="Rain check tonight. Back Friday 5 PM!"></textarea></label>
-				<span class="mono counter" id="a-count">0/140</span>
-				<label class="switch">Show it on the site <input type="checkbox" id="a-on"></label>
-				<button class="btn blush" type="submit">Save announcement</button>
-			</form>
-		</section>
+<nav class="tabbar" aria-label="Sections">
+	<button type="button" data-view="sell" aria-current="true">
+		<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12l-1.4 15.2a2 2 0 0 1-2 1.8H9.4a2 2 0 0 1-2-1.8L6 4Z"/><path d="M5 4h14M9 9h6"/></svg>Sell</button>
+	<button type="button" data-view="today" aria-current="false">
+		<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10Z"/><circle cx="12" cy="11" r="2.2"/></svg>Today</button>
+	<button type="button" data-view="money" aria-current="false">
+		<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 9.5v5M17.5 9.5v5"/></svg>Money</button>
+	<button type="button" data-view="menu" aria-current="false">
+		<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14M5 10h14M5 15h9M5 20h6"/></svg>Menu</button>
+	<button type="button" data-view="more" aria-current="false">
+		<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg>More<em hidden></em></button>
+</nav>
 
-		<section role="tabpanel" id="panel-links" class="stack" hidden>
-			<h2>Links</h2>
-			<form id="links-form" class="stack">
-				<label>Facebook <input type="url" id="l-fb" maxlength="200"></label>
-				<label>Instagram <input type="url" id="l-ig" maxlength="200"></label>
-				<label>Email <input type="email" id="l-mail" maxlength="120"></label>
-				<button class="btn blush" type="submit">Save links</button>
-			</form>
-		</section>
-
-		<section role="tabpanel" id="panel-account" class="stack" hidden>
-			<h2>Account</h2>
-			<p class="mono" id="who"></p>
-			<form id="pw-form" class="stack">
-				<label>New password <small>at least 10 characters</small><input type="password" id="pw1" autocomplete="new-password" minlength="10" required></label>
-				<label>Repeat new password <input type="password" id="pw2" autocomplete="new-password" minlength="10" required></label>
-				<button class="btn" type="submit">Change password</button>
-			</form>
-			<button class="btn ghost" type="button" id="logout">Log out</button>
-		</section>
-	</section>
-</div>
-<div id="toast" role="status" aria-live="polite" hidden></div>
-<script type="module" src="admin.js"></script>
+<div class="sheet-bg" id="sheet-bg" hidden></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 </body>
 </html>

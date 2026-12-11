@@ -93,6 +93,34 @@ function renderMenu(items) {
 	});
 }
 
+function renderWeek(rows) {
+	const box = $('week-days');
+	box.textContent = '';
+	$('week').hidden = !rows?.length;
+	(rows || []).forEach((r) => {
+		const date = new Date(`${r.day}T00:00:00Z`);
+		const li = el('li', r.off ? 'off' : '');
+		const when = el('span', 'when');
+		when.append(el('b', '', date.toLocaleDateString('en-US', {timeZone: 'UTC', weekday: 'short'})), el('small', '', date.toLocaleDateString('en-US', {timeZone: 'UTC', month: 'short', day: 'numeric'})));
+		const what = el('span', 'what');
+		if (r.off) what.append(el('b', '', 'Rest day'));
+		else {
+			what.append(el('b', '', r.spot || 'Spot to follow'));
+			if (r.hours || r.note) what.append(el('small', '', [r.hours, r.note].filter(Boolean).join(' · ')));
+		}
+		li.append(when, what);
+		const map = safeUrl(r.map_url);
+		if (map && !r.off) {
+			const a = el('a', 'map', 'Map →');
+			a.href = map;
+			a.target = '_blank';
+			a.rel = 'noopener';
+			li.append(a);
+		}
+		box.append(li);
+	});
+}
+
 function renderLinks(settings) {
 	const fb = safeUrl(settings.facebook_url), ig = safeUrl(settings.instagram_url);
 	$('fb').hidden = !fb;
@@ -108,6 +136,7 @@ function render(data) {
 	renderAnnouncement(data.settings);
 	renderMenu(visibleItems(data.menu));
 	renderLinks(data.settings);
+	renderWeek(data.week);
 }
 
 // copy the email: clipboard where allowed, otherwise select it so the viewer can copy
