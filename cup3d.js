@@ -12,6 +12,7 @@ const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t *
 const lcg = (seed) => () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
 
 // ---------- ingredient looks ----------
+const AMERICANO = new THREE.Color('#5A321C');
 const L = {
 	espresso: {en: 'Espresso', tl: 'KAPE', side: '#2A190F', top: '#A86F3A', rough: 0.3, coat: 0.25},
 	ice: {en: 'Ice', tl: 'YELO'},
@@ -185,7 +186,7 @@ const drawTag = (d, idx, total = 8) => {
 	ls(0);
 };
 
-export function mountCup(els, drinksIn) {
+export function mountCup(els, drinksIn, opts = {}) {
 	let drinks = drinksIn;
 	const renderChips = () => {
 		els.chips.textContent = '';
@@ -524,7 +525,7 @@ export function mountCup(els, drinksIn) {
 				const mesh = new THREE.Mesh(g, mat);
 				mesh.morphTargetInfluences = [0];
 				root.add(mesh);
-				byIdx.set(i, {mesh, amp, yb, yt, h: hh, corner, r: rIn(yb + hh / 2), own: new THREE.Color(ing.side), top: new THREE.Color(ing.top)});
+				byIdx.set(i, {key: k, mesh, amp, yb, yt, h: hh, corner, r: rIn(yb + hh / 2), own: new THREE.Color(ing.side), top: new THREE.Color(ing.top)});
 			}
 			// exploded: from the cup rim upward, bottom layer first; each layer drifts and tilts a little
 			let cursor = CUP_H + GAP_CUP;
@@ -567,8 +568,10 @@ export function mountCup(els, drinksIn) {
 				const yy = cpos.getY(i), rr = Math.hypot(cpos.getX(i), cpos.getZ(i));
 				if (yy >= FILL_TOP - 1e-4 && rr < rIn(FILL_TOP) - 0.006) tmp.copy(order[0].top);
 				else {
-					tmp.copy(up[0].own);
-					for (let j = 1; j < up.length; j++) tmp.lerp(up[j].own, smooth(up[j].yb - 0.06, up[j].yb + 0.06, yy));
+					// in the whole cup, the espresso has already mixed into plain water: an Americano is clear brown
+					const mixed = (l) => (l.key === 'water' ? AMERICANO : l.own);
+					tmp.copy(mixed(up[0]));
+					for (let j = 1; j < up.length; j++) tmp.lerp(mixed(up[j]), smooth(up[j].yb - 0.06, up[j].yb + 0.06, yy));
 				}
 				ccol[i * 3] = tmp.r; ccol[i * 3 + 1] = tmp.g; ccol[i * 3 + 2] = tmp.b;
 			}
@@ -906,10 +909,10 @@ export function mountCup(els, drinksIn) {
 			ev.currentTarget.textContent = strawOn ? 'Straw on' : '+ Straw';
 			build(drink);
 		});
-		build(Math.max(0, drinks.findIndex((x) => x.code === 'SPL')));
+		build(Math.max(0, drinks.findIndex((x) => x.code === (opts.initial || 'SPL'))));
 		resize();
 		if (location.hash === '#exploded' || reduce) { auto = false; eTarget = eCur = 1; }
-		if (location.hash === '#still') { auto = false; eTarget = eCur = 0; } // for the share image
+		if (opts.still || location.hash === '#still') { auto = false; eTarget = eCur = 0; } // product stills and the share image
 		autoStart = performance.now() + 700;
 		render(performance.now());
 		els.msg.hidden = true;
@@ -921,6 +924,14 @@ export function mountCup(els, drinksIn) {
 			document.fonts.load('italic 400 20px "Instrument Serif"'),
 		]).then(() => { drawTag(drinks[drink], drink, drinks.length); tagTex.needsUpdate = true; measure(); paintBg(); }).catch(() => {});
 		return {
+			// show one drink and take it apart (used by the menu cards)
+			show(code) {
+				const i = drinks.findIndex((x) => x.code === code);
+				if (i < 0) return;
+				auto = false;
+				build(i);
+				eTarget = 1;
+			},
 			setDrinks(next) {
 				if (!next?.length) return;
 				const code = drinks[drink]?.code;
@@ -933,6 +944,6 @@ export function mountCup(els, drinksIn) {
 	} catch (err) {
 		els.msg.textContent = "This browser can't draw the 3D cup.";
 		console.error(err);
-		return {setDrinks() {}};
+		return {setDrinks() {}, show() {}};
 	}
 }

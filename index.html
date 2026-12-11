@@ -35,7 +35,7 @@
 
 <div class="announce" id="announce" role="status" hidden></div>
 
-<section class="hero" id="hero" aria-label="rd.brew: today's spot and a 3D view of an iced drink">
+<section class="hero" id="top" aria-label="rd.brew: today's spot and a 3D view of an iced drink">
 	<canvas id="gl"></canvas>
 	<div class="grain" id="grain" aria-hidden="true"></div>
 	<svg class="leads" id="leads" aria-hidden="true"></svg>
@@ -109,12 +109,37 @@
 </section>
 
 <main>
+	<section class="how wrap" aria-labelledby="how-h">
+		<h2 class="mono" id="how-h">How it works · Paano</h2>
+		<ol class="how-steps">
+			<li>
+				<span class="n">01</span>
+				<h3>Check today's spot</h3>
+				<p class="tl">Tingnan kung saan kami nakaparada.</p>
+				<p>The card at the top of this page changes every selling day.</p>
+				<a href="#top">See today's spot ↑</a>
+			</li>
+			<li>
+				<span class="n">02</span>
+				<h3>Look for the white car</h3>
+				<p class="tl">Hanapin ang puting kotse.</p>
+				<p>Trunk open, rd.brew banner out. That's us.</p>
+			</li>
+			<li>
+				<span class="n">03</span>
+				<h3>Order at the trunk</h3>
+				<p class="tl">Umorder sa trunk.</p>
+				<p>Pick a drink, iced or hot, and how sweet. Pay with GCash or cash.</p>
+			</li>
+		</ol>
+	</section>
+
 	<section class="after wrap" id="menu-sec" aria-labelledby="menu-h">
 		<div>
-			<h2 id="menu-h"><span class="peso">P<i></i><i></i></span>99 lahat. <em>iced or hot.</em></h2>
-			<p class="sub">Iced 16 oz · Hot 12 oz · Same price</p>
+			<h2 id="menu-h"><span id="menu-price"><span class="peso">P<i></i><i></i></span>99 lahat.</span> <em>iced or hot.</em></h2>
+			<p class="sub">Iced 16 oz · Hot 12 oz · Tap a drink to see what's inside</p>
 		</div>
-		<ul class="menu" id="menu"></ul>
+		<ul class="cards" id="menu"></ul>
 		<div class="info">
 			<div>
 				<span class="mono">Sweet · Tamis</span>
@@ -130,6 +155,21 @@
 				<a id="ig" href="https://instagram.com/rd.brewcafe" target="_blank" rel="noopener">Instagram @rd.brewcafe</a>
 				<div class="mail-row"><span id="mail">rd.brewcafe@gmail.com</span><button type="button" class="copy-btn" id="copy-mail">Copy</button></div>
 			</div>
+		</div>
+	</section>
+
+	<section class="trunk" aria-labelledby="trunk-h">
+		<div class="trunk-in wrap">
+			<div class="trunk-text">
+				<span class="mono">The trunk · Ang trunk</span>
+				<h2 id="trunk-h">Coffee from the trunk of a white car.</h2>
+				<p>rd.brew is two friends, one white S-Presso and a trunk set up as a small coffee bar. We park, open the trunk and brew. Tomorrow we might be somewhere new.</p>
+				<p class="tag-line">brewed on the road</p>
+			</div>
+			<figure class="road" aria-hidden="true">
+				<div class="road-plane"><span class="lane"></span></div>
+				<figcaption class="mono">KM 0 → ∞</figcaption>
+			</figure>
 		</div>
 	</section>
 </main>

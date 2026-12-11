@@ -41,18 +41,54 @@ function renderAnnouncement(settings) {
 	bar.textContent = text;
 }
 
+let cup = null;
+
 function renderMenu(items) {
 	const list = $('menu');
 	list.textContent = '';
+	// one price for everything? say it once in the heading; otherwise show it on every card
+	const same = items.length > 0 && items.every((d) => d.price === items[0].price);
+	const head = $('menu-price');
+	head.textContent = '';
+	if (same) {
+		const p = pesoPrice(items[0].price);
+		p.className = '';
+		head.append(p, document.createTextNode(' lahat.'));
+	} else {
+		head.append(document.createTextNode('Menu.'));
+	}
+
 	items.forEach((d) => {
 		const li = el('li');
 		li.style.setProperty('--c', d.color || '#3F6464');
 		if (d.available === false) li.classList.add('is-out');
-		const nm = el('div', 'nm');
-		nm.append(el('b', '', d.name), el('i', '', d.note || ''));
-		const rt = el('div', 'rt');
-		rt.append(el('b', '', d.code), pesoPrice(d.price), el('span', '', d.hot === false ? 'ICED ONLY' : d.iced === false ? 'HOT ONLY' : 'ICED · HOT'), el('span', 'out', 'Sold out'));
-		li.append(el('span', 'bar-c'), nm, rt);
+		const btn = el('button', 'card-btn');
+		btn.type = 'button';
+		btn.setAttribute('aria-label', `${d.name}${d.available === false ? ', sold out' : ''}: show what's inside`);
+
+		const shot = el('span', 'shot');
+		const img = document.createElement('img');
+		img.src = `assets/cups/${String(d.code).toLowerCase()}.jpg`;
+		img.alt = '';
+		img.loading = 'lazy';
+		img.width = 600;
+		img.height = 750;
+		img.addEventListener('error', () => { img.remove(); shot.classList.add('noimg'); shot.textContent = d.code; });
+		shot.append(img);
+
+		const meta = el('span', 'meta');
+		const row = el('span', 'row');
+		row.append(el('span', '', d.code), el('span', '', d.hot === false ? 'ICED ONLY' : d.iced === false ? 'HOT ONLY' : 'ICED · HOT'));
+		if (!same) row.append(pesoPrice(d.price));
+		meta.append(el('b', '', d.name), el('i', '', d.note || ''), row);
+		btn.append(shot, meta);
+		if (d.available === false) btn.append(el('span', 'card-out', 'Sold out'));
+
+		btn.addEventListener('click', () => {
+			cup?.show(d.code);
+			$('top').scrollIntoView({behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+		});
+		li.append(btn);
 		list.append(li);
 	});
 }
@@ -108,8 +144,8 @@ $('copy-mail').addEventListener('click', async (ev) => {
 
 // 1. defaults right away, so the page is never empty
 render({status: null, menu: DEFAULT_MENU, settings: DEFAULT_SETTINGS});
-const cup = mountCup({
-	hero: $('hero'), gl: $('gl'), leads: $('leads'), notes: $('notes'), msg: $('msg'),
+cup = mountCup({
+	hero: $('top'), gl: $('gl'), leads: $('leads'), notes: $('notes'), msg: $('msg'),
 	copy: $('copy'), pick: $('pick'), explode: $('explode'), pct: $('pct'), fig: $('fig'),
 	straw: $('straw'), chips: $('chips'),
 }, visibleItems(DEFAULT_MENU));
