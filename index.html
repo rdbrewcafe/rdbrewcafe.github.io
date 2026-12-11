@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>rd.brew · trunk coffee</title>
+<meta name="description" content="Iced and hot coffee from the trunk of a white car. ₱99 lahat. Find out where we're parked today.">
+<meta name="theme-color" content="#1F3536">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="rd.brew">
+<meta property="og:title" content="rd.brew · trunk coffee">
+<meta property="og:description" content="Iced and hot coffee from the trunk of a white car. ₱99 lahat. Find out where we're parked today.">
+<meta property="og:image" content="https://rdbrewcafe.github.io/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://rdbrewcafe.github.io/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="assets/icon.png">
+<link rel="apple-touch-icon" href="assets/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700;800;900&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@1&display=swap">
+<link rel="stylesheet" href="styles.css">
+<script type="importmap">
+{
+	"imports": {
+		"three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+		"three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+	}
+}
+</script>
+<script type="module" src="app.js"></script>
+</head>
+<body>
+
+<div class="announce" id="announce" role="status" hidden></div>
+
+<section class="hero" id="hero" aria-label="rd.brew: today's spot and a 3D view of an iced drink">
+	<canvas id="gl"></canvas>
+	<div class="grain" id="grain" aria-hidden="true"></div>
+	<svg class="leads" id="leads" aria-hidden="true"></svg>
+	<div class="notes" id="notes" aria-hidden="true"></div>
+	<div class="viz-msg mono" id="msg">Loading the cup…</div>
+
+	<header class="bar wrap">
+		<svg viewBox="0 0 112 34" role="img" aria-label="rd.brew">
+			<text x="2" y="26" font-family="Inter Tight, Helvetica Neue, Arial, sans-serif" font-weight="900" font-size="30" letter-spacing="-1.2" fill="currentColor">rd</text>
+			<g transform="translate(36.05 21.11) rotate(20) scale(0.78)">
+				<ellipse rx="5.2" ry="6.4" fill="#C86F6A"></ellipse>
+				<path d="M 0.3,-5 C -2.2,-2 2.2,1.6 -0.3,5" fill="none" stroke="#1F3536" stroke-width="1.1" stroke-linecap="round"></path>
+			</g>
+			<text x="41.15" y="26" font-family="Inter Tight, Helvetica Neue, Arial, sans-serif" font-weight="900" font-size="30" letter-spacing="-1.2" fill="currentColor">brew</text>
+		</svg>
+		<span class="mono mid">Trunk coffee · PH</span>
+		<a class="mono" href="#menu-sec" style="color: inherit; text-decoration: none;">Menu ↓</a>
+	</header>
+
+	<div class="hero-grid wrap">
+		<div class="copy" id="copy">
+			<section class="today" id="today" data-tone="unknown" aria-live="polite" aria-label="Today">
+				<div class="today-head"><span class="dot" aria-hidden="true"></span><h2 class="today-title" id="today-title">Where we're parked</h2></div>
+				<p class="today-lines" id="today-lines">Check @rd.brewcafe on Facebook for today's spot.</p>
+				<div class="today-meta">
+					<a class="today-map" id="today-map" href="#" target="_blank" rel="noopener" hidden>Open in Maps →</a>
+					<span class="mono" id="today-updated"></span>
+				</div>
+			</section>
+			<div>
+				<h1>What's in a <span class="peso">P<i></i><i></i></span>99 cup?</h1>
+				<p class="tag-line">brewed on the road</p>
+			</div>
+			<ol class="steps" id="steps">
+				<li class="on">
+					<span class="n">01</span>
+					<div>
+						<h3>One cup, the way it leaves the trunk.</h3>
+						<p>Drag the slider, scroll, or swipe on the cup to take it apart.</p>
+					</div>
+				</li>
+				<li>
+					<span class="n">02</span>
+					<div>
+						<h3>Every layer, labelled.</h3>
+						<p>Espresso, fresh milk, real ice. You pick the sweetness: 0, 50 or 100.</p>
+					</div>
+				</li>
+				<li>
+					<span class="n">03</span>
+					<div>
+						<h3>Back together, name on the tag.</h3>
+						<p>Flat lid on: sip it, or add a straw. <span class="peso">P<i></i><i></i></span>99 lahat, iced or hot.</p>
+					</div>
+				</li>
+			</ol>
+		</div>
+
+		<div class="pick" id="pick">
+			<div class="fig mono"><span id="fig">Spanish Latte · iced · 16 oz</span><span id="pct">Exploded 0%</span></div>
+			<div class="scrub">
+				<input type="range" id="explode" min="0" max="1000" value="0" aria-label="Explode the cup">
+			</div>
+			<div class="opts">
+				<button type="button" class="toggle" id="straw" aria-pressed="false">+ Straw</button>
+				<span class="mono">Flat lid · layers illustrative</span>
+			</div>
+			<div class="chips" id="chips" aria-label="Pick a drink"></div>
+		</div>
+	</div>
+</section>
+
+<main>
+	<section class="after wrap" id="menu-sec" aria-labelledby="menu-h">
+		<div>
+			<h2 id="menu-h"><span class="peso">P<i></i><i></i></span>99 lahat. <em>iced or hot.</em></h2>
+			<p class="sub">Iced 16 oz · Hot 12 oz · Same price</p>
+		</div>
+		<ul class="menu" id="menu"></ul>
+		<div class="info">
+			<div>
+				<span class="mono">Sweet · Tamis</span>
+				<p>0 · 50 · 100%. Less sweet? Just ask.</p>
+			</div>
+			<div>
+				<span class="mono">Pay · Bayad</span>
+				<p>GCash · Cash, at the trunk</p>
+			</div>
+			<div>
+				<span class="mono">Find us · Hanapin</span>
+				<a id="fb" href="https://facebook.com/rd.brewcafe" target="_blank" rel="noopener">Facebook @rd.brewcafe</a>
+				<a id="ig" href="https://instagram.com/rd.brewcafe" target="_blank" rel="noopener">Instagram @rd.brewcafe</a>
+				<div class="mail-row"><span id="mail">rd.brewcafe@gmail.com</span><button type="button" class="copy-btn" id="copy-mail">Copy</button></div>
+			</div>
+		</div>
+	</section>
+</main>
+
+<footer class="site-foot wrap">
+	<span class="mono">rd.brew · trunk coffee · PH</span>
+	<em>brewed on the road</em>
+</footer>
+
+</body>
+</html>
