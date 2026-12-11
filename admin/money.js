@@ -25,7 +25,7 @@ export function renderMoney(root) {
 	root.append(
 		h('div', {class: 'stats'},
 			stat('Sales', peso(s.sales), 'big'), stat('Cups', String(s.cups), 'big'),
-			stat('Cash', peso(s.cash)), stat('GCash', peso(s.gcash)),
+			stat('Cash', peso(s.cash)), stat('QR', peso(s.qr)),
 			stat('Expenses', peso(s.expenses)), stat('Net', peso(s.net), s.net < 0 ? 'neg' : '')));
 
 	// cash box
@@ -51,7 +51,7 @@ export function renderMoney(root) {
 	if (!rows.length) book.append(h('p', {class: 'hint'}, 'No sales yet today.'));
 	rows.forEach(({kind, r}) => {
 		const what = kind === 'sale'
-			? `${r.items.map((l) => `${l.qty}× ${l.code}`).join(', ')} · ${r.method === 'cash' ? 'Cash' : 'GCash'}`
+			? `${r.items.map((l) => `${l.qty}× ${l.code}`).join(', ')} · ${r.method === 'cash' ? 'Cash' : 'QR'}`
 			: `Expense · ${(CATS.find(([k]) => k === r.category) || [0, r.category])[1]}${r.note ? ` · ${r.note}` : ''}${r.from_box ? '' : ' · not from box'}`;
 		const del = h('button', {type: 'button', class: 'void'}, 'Void');
 		let armed = false;

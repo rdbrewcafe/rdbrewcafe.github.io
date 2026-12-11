@@ -1,4 +1,4 @@
-// Sell: tap a drink to add it (iced, 100% sweet by default), adjust on the order line, then Cash or GCash.
+// Sell: tap a drink to add it (iced, 100% sweet by default), adjust on the order line, then Cash or QR (GCash or any bank app).
 // Hold a drink for a second to mark it sold out (or back on).
 import {h, $, peso, uuid, buzz, toast, failed, openSheet, closeSheet, state, emit, queue, supabase, lowStock, thumb} from './core.js';
 import {orderTotal, orderCups, cashOptions, manilaDay} from '../lib/till.js';
@@ -79,7 +79,7 @@ export function renderDock() {
 			h('button', {type: 'button', class: 'clear', onclick: () => { order = []; renderDock(); }}, 'Clear'),
 			h('div', {class: 'tot'}, h('small', {}, `${orderCups(order)} cup${orderCups(order) === 1 ? '' : 's'}`), h('b', {}, peso(total))),
 			h('button', {type: 'button', class: 'btn cash', onclick: () => payCash(total)}, 'Cash'),
-			h('button', {type: 'button', class: 'btn gcash', onclick: () => payGcash(total)}, 'GCash')));
+			h('button', {type: 'button', class: 'btn qr', onclick: () => payQr(total)}, 'QR')));
 }
 
 function payCash(total) {
@@ -107,10 +107,10 @@ function payCash(total) {
 	show();
 }
 
-function payGcash(total) {
-	openSheet(`GCash · ${peso(total)}`, h('div', {class: 'stack'},
-		h('p', {class: 'big-note'}, `Check the GCash notification shows ${peso(total)} before tapping.`),
-		h('button', {type: 'button', class: 'btn big', onclick: () => { record('gcash', total, total); closeSheet(); }}, 'Received · save sale')));
+function payQr(total) {
+	openSheet(`QR · ${peso(total)}`, h('div', {class: 'stack'},
+		h('p', {class: 'big-note'}, `Check ${peso(total)} came in on GCash or MariBank before tapping.`),
+		h('button', {type: 'button', class: 'btn big', onclick: () => { record('qr', total, total); closeSheet(); }}, 'Received · save sale')));
 }
 
 function record(method, total, paid) {
@@ -132,7 +132,7 @@ function record(method, total, paid) {
 	order = [];
 	renderDock();
 	emit('money');
-	toast(`Saved ${peso(total)} · ${method === 'cash' ? `Cash${row.change ? ` · change ${peso(row.change)}` : ''}` : 'GCash'}`, {
+	toast(`Saved ${peso(total)} · ${method === 'cash' ? `Cash${row.change ? ` · change ${peso(row.change)}` : ''}` : 'QR'}`, {
 		action: 'Undo',
 		onAction: () => { row.voided = true; queue('sales', {...row}); emit('money'); toast('Sale undone'); },
 	});

@@ -49,7 +49,7 @@ async function renderReports(root) {
 			h('span', {class: 'k'}, k), h('span', {class: 'track'}, h('span', {class: 'fill', style: `width:${(v / max) * 100}%`})), h('span', {class: 'v'}, fmt(v))))) : h('p', {class: 'hint'}, 'Nothing yet.'));
 	};
 	body.append(
-		h('div', {class: 'stats'}, stat('Sales', peso(r.sales), 'big'), stat('Cups', String(r.cups), 'big'), stat('Cash', peso(r.cash)), stat('GCash', peso(r.gcash)), stat('Expenses', peso(r.expenses)), stat('Profit', peso(r.profit), r.profit < 0 ? 'neg' : '')),
+		h('div', {class: 'stats'}, stat('Sales', peso(r.sales), 'big'), stat('Cups', String(r.cups), 'big'), stat('Cash', peso(r.cash)), stat('QR', peso(r.qr)), stat('Expenses', peso(r.expenses)), stat('Profit', peso(r.profit), r.profit < 0 ? 'neg' : '')),
 		bars('Best sellers (cups)', r.items, String),
 		bars('Busy hours (cups)', r.hours, String),
 		bars('By spot (sales)', r.spots, peso),

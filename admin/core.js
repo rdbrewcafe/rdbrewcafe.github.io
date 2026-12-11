@@ -89,6 +89,7 @@ export async function flush() {
 	flushing = true;
 	try {
 		for (const item of readBox()) {
+			if (item.table === 'sales' && item.row.method === 'gcash') item.row.method = 'qr';
 			const {error} = await supabase.from(item.table).upsert(item.row);
 			if (error) break;
 			writeBox(readBox().filter((x) => !(x.table === item.table && x.row.id === item.row.id)));
