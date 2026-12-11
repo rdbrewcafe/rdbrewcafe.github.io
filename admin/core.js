@@ -155,9 +155,35 @@ export async function loadSpots() {
 }
 export async function loadAll() {
 	await Promise.all([loadMenu(), loadStatus(), loadToday(), loadStock(), loadSchedule()]);
-	loadSpots();
+	await loadSpots();
+	remember();
 	flush();
 }
+
+// ---------- the last data, kept on the phone so the app opens instantly ----------
+const CACHE = 'rdbrew:cache';
+const KEEP = ['menu', 'status', 'settings', 'day', 'sales', 'expenses', 'dayRow', 'stock', 'schedule', 'spots'];
+export function remember() {
+	try { localStorage.setItem(CACHE, JSON.stringify(Object.fromEntries(KEEP.map((k) => [k, state[k]])))); } catch {}
+}
+export function hydrate() {
+	try {
+		const c = JSON.parse(localStorage.getItem(CACHE) || 'null');
+		if (!c) return false;
+		const sameDay = c.day === manilaDay();
+		KEEP.forEach((k) => {
+			if (!(k in c)) return;
+			if (!sameDay && ['sales', 'expenses', 'dayRow'].includes(k)) return;
+			state[k] = c[k];
+		});
+		if (!sameDay) state.day = manilaDay();
+		state.sales = mergeById(state.sales || [], pendingRows('sales').filter((r) => r.day === state.day));
+		state.expenses = mergeById(state.expenses || [], pendingRows('expenses').filter((r) => r.day === state.day));
+		return true;
+	} catch { return false; }
+}
+bus.addEventListener('change', (e) => { if (e.detail !== 'sync') { clearTimeout(rememberTimer); rememberTimer = setTimeout(remember, 400); } });
+let rememberTimer = 0;
 
 export const lowStock = () => state.stock.filter((s) => Number(s.qty) <= Number(s.low_at) && (Number(s.low_at) > 0 || Number(s.qty) <= 0));
 export const thumb = (code) => `../assets/cups/t/${String(code).toLowerCase()}.jpg`;

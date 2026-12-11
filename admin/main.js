@@ -1,5 +1,5 @@
 // rd.brew app: login, the five tabs, and keeping the open screen fresh.
-import {h, $, supabase, connected, state, bus, loadAll, loadMenu, loadStatus, loadToday, loadStock, pendingCount, flush, lowStock} from './core.js';
+import {h, $, supabase, connected, state, bus, loadAll, loadMenu, loadStatus, loadToday, loadStock, pendingCount, flush, lowStock, hydrate, toast} from './core.js';
 import {ADMIN_EMAIL} from '../lib/data.js';
 import {renderSell, renderDock} from './sell.js';
 import {renderToday} from './today.js';
@@ -40,7 +40,8 @@ function renderTop() {
 	pill.textContent = '';
 	const label = !st ? '…' : st.state === 'open' ? 'Open na' : st.state === 'sold_out' ? 'Ubos na' : 'Closed';
 	pill.dataset.state = st?.state || '';
-	pill.append(h('i', {'aria-hidden': 'true'}), h('b', {}, label), st?.state === 'open' && st.spot ? h('span', {}, st.spot) : null);
+	pill.append(h('i', {'aria-hidden': 'true'}), h('b', {}, label));
+	if (st?.state === 'open' && st.spot) pill.append(h('span', {}, st.spot));
 	const n = pendingCount();
 	const sync = $('#sync');
 	sync.textContent = n ? `${n} waiting` : navigator.onLine ? '' : 'Offline';
@@ -70,8 +71,10 @@ async function enter(session) {
 	document.body.classList.add('in');
 	let start = 'sell';
 	try { start = sessionStorage.getItem('rdbrew:tab') || 'sell'; } catch {}
+	hydrate();          // last data from this phone: the screen is ready at once
+	renderTop();
 	go(start);
-	await loadAll();
+	await loadAll();    // then fresh data from the database
 	renderTop();
 }
 $('#login-form').addEventListener('submit', async (e) => {
@@ -97,7 +100,14 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // offline: keep the app itself on the phone so it opens at the trunk without signal
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) {
+	const hadController = Boolean(navigator.serviceWorker.controller);
+	navigator.serviceWorker.register('sw.js').catch(() => {});
+	// a new version was published: offer it, never reload by surprise in the middle of an order
+	navigator.serviceWorker.addEventListener('controllerchange', () => {
+		if (hadController) toast('New version of the app is ready', {action: 'Reload', onAction: () => location.reload(), ms: 15000});
+	});
+}
 
 // ---------- boot ----------
 if (!connected) showLogin();
