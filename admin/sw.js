@@ -1,7 +1,7 @@
 // Keeps the rd.brew app on the phone: it opens instantly, with or without signal.
 // Every publish changes VERSION, so the phone downloads the new app in the background and the app offers "Reload".
 // Database calls (supabase.co) are never touched here; sales wait in the app's own outbox instead.
-const VERSION = 'v20261211-3';
+const VERSION = 'v20261212-1';
 const CACHE = `rdbrew-app-${VERSION}`;
 const APP = [
 	'./', './index.html', './app.css', './manifest.webmanifest',

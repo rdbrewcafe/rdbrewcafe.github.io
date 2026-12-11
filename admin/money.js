@@ -1,6 +1,6 @@
 // Money: today's totals, starting cash, expenses, counting the cash box, and today's book (with void).
 import {h, peso, uuid, toast, failed, openSheet, closeSheet, state, emit, queue, supabase, pendingRows} from './core.js';
-import {summarizeDay, manilaDay} from '../lib/till.js';
+import {summarizeDay, manilaDay, lineLabel} from '../lib/till.js';
 import {addPhotoTo, showPhoto, shrink, pickPhoto, keepPhoto, photoPath} from './photos.js';
 
 const CATS = [['milk', 'Milk'], ['ice', 'Ice'], ['cups', 'Cups & lids'], ['beans', 'Beans'], ['gas', 'Gas'], ['other', 'Other']];
@@ -52,7 +52,7 @@ export function renderMoney(root) {
 	if (!rows.length) book.append(h('p', {class: 'hint'}, 'No sales yet today.'));
 	rows.forEach(({kind, r}) => {
 		const what = kind === 'sale'
-			? `${r.items.map((l) => `${l.qty}× ${l.code}`).join(', ')} · ${r.method === 'cash' ? 'Cash' : 'QR'}`
+			? `${r.items.map((l) => `${l.qty}× ${lineLabel(l)}`).join(', ')} · ${r.method === 'cash' ? 'Cash' : 'QR'}`
 			: `Expense · ${(CATS.find(([k]) => k === r.category) || [0, r.category])[1]}${r.note ? ` · ${r.note}` : ''}${r.from_box ? '' : ' · not from box'}`;
 		const del = h('button', {type: 'button', class: 'void'}, 'Void');
 		let armed = false;

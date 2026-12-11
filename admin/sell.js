@@ -1,7 +1,7 @@
 // Sell: tap a drink to add it (iced, 100% sweet by default), adjust on the order line, then Cash or QR (GCash or any bank app).
-// Hold a drink for a second to mark it sold out (or back on).
+// Hold a drink for a second to mark it sold out (or back on). "+ Other item" adds anything else (water, an extra shot…).
 import {h, $, peso, uuid, buzz, toast, failed, openSheet, closeSheet, state, emit, queue, supabase, lowStock, thumb} from './core.js';
-import {orderTotal, orderCups, cashOptions, manilaDay} from '../lib/till.js';
+import {orderTotal, orderCups, cashOptions, manilaDay, isCup, lineLabel} from '../lib/till.js';
 import {visibleItems} from '../lib/data.js';
 import {addPhotoTo} from './photos.js';
 
@@ -43,8 +43,39 @@ export function renderSell(root) {
 		});
 		grid.append(tile);
 	});
+	grid.append(h('button', {type: 'button', class: 'tile other', onclick: otherItem}, h('b', {}, '+'), h('span', {}, 'Other item'), h('small', {}, 'water, extra shot…')));
 	root.append(grid, h('p', {class: 'hint'}, 'Tap to add · hold to mark sold out'));
 	renderDock();
+}
+
+// ---------- other items: typed in at the till, remembered on this phone ----------
+const RECENT = 'rdbrew:others';
+const recentOthers = () => { try { return JSON.parse(localStorage.getItem(RECENT) || '[]'); } catch { return []; } };
+function addOther(name, price) {
+	buzz();
+	const same = order.find((l) => l.code === 'OTHER' && l.name === name && l.price === price);
+	if (same) same.qty += 1;
+	else order.push({key: uuid(), code: 'OTHER', name, price, qty: 1, temp: 'none', sweet: null});
+	const recent = [{name, price}, ...recentOthers().filter((r) => !(r.name === name && r.price === price))].slice(0, 6);
+	try { localStorage.setItem(RECENT, JSON.stringify(recent)); } catch {}
+	renderDock();
+}
+function otherItem() {
+	const name = h('input', {type: 'text', maxlength: 30, placeholder: 'e.g. Bottled water', 'aria-label': 'Item name', required: true});
+	const price = h('input', {type: 'number', inputmode: 'numeric', min: 0, placeholder: '₱', 'aria-label': 'Price', required: true});
+	const recent = recentOthers();
+	openSheet('Other item', h('form', {class: 'stack', onsubmit: (e) => {
+		e.preventDefault();
+		const n = name.value.trim(), p = Math.round(Number(price.value) || 0);
+		if (!n || p <= 0) return toast('Type a name and a price.', {bad: true});
+		addOther(n, p);
+		closeSheet();
+	}},
+		recent.length ? h('div', {class: 'stack'}, h('p', {class: 'label'}, 'Recent · tap to add'),
+			h('div', {class: 'picks'}, recent.map((r) => h('button', {type: 'button', onclick: () => { addOther(r.name, r.price); closeSheet(); }}, `${r.name} · ${peso(r.price)}`)))) : null,
+		h('div', {class: 'two'}, h('label', {}, 'Name', name), h('label', {}, 'Price', price)),
+		h('p', {class: 'hint'}, 'Counts as a sale, not as a cup.'),
+		h('button', {type: 'submit', class: 'btn big'}, 'Add to order')));
 }
 
 function add(d) {
@@ -69,16 +100,16 @@ export function renderDock() {
 				h('button', {type: 'button', 'aria-label': `One less ${l.code}`, onclick: () => { l.qty -= 1; if (l.qty <= 0) order = order.filter((x) => x !== l); renderDock(); }}, '−'),
 				h('b', {}, `${l.qty}×`),
 				h('button', {type: 'button', 'aria-label': `One more ${l.code}`, onclick: () => { l.qty += 1; renderDock(); }}, '+')),
-			h('b', {class: 'code'}, l.code),
-			h('button', {type: 'button', class: 'opt', disabled: !(l.iced && l.hot), onclick: () => { l.temp = l.temp === 'iced' ? 'hot' : 'iced'; renderDock(); }}, l.temp === 'iced' ? 'Iced' : 'Hot'),
-			h('button', {type: 'button', class: 'opt', onclick: () => { l.sweet = SWEET[(SWEET.indexOf(l.sweet) + 1) % SWEET.length]; renderDock(); }}, `${l.sweet}% sweet`),
+			h('b', {class: `code${isCup(l) ? '' : ' other'}`}, lineLabel(l)),
+			isCup(l) ? h('button', {type: 'button', class: 'opt', disabled: !(l.iced && l.hot), onclick: () => { l.temp = l.temp === 'iced' ? 'hot' : 'iced'; renderDock(); }}, l.temp === 'iced' ? 'Iced' : 'Hot') : h('span', {}),
+			isCup(l) ? h('button', {type: 'button', class: 'opt', onclick: () => { l.sweet = SWEET[(SWEET.indexOf(l.sweet) + 1) % SWEET.length]; renderDock(); }}, `${l.sweet}% sweet`) : h('span', {}),
 			h('span', {class: 'amt'}, peso(l.price * l.qty))));
 	});
 	const total = orderTotal(order);
 	dock.append(lines,
 		h('div', {class: 'pay'},
 			h('button', {type: 'button', class: 'clear', onclick: () => { order = []; renderDock(); }}, 'Clear'),
-			h('div', {class: 'tot'}, h('small', {}, `${orderCups(order)} cup${orderCups(order) === 1 ? '' : 's'}`), h('b', {}, peso(total))),
+			h('div', {class: 'tot'}, h('small', {}, `${orderCups(order)} cup${orderCups(order) === 1 ? '' : 's'}${order.some((l) => !isCup(l)) ? ' + other' : ''}`), h('b', {}, peso(total))),
 			h('button', {type: 'button', class: 'btn cash', onclick: () => payCash(total)}, 'Cash'),
 			h('button', {type: 'button', class: 'btn qr', onclick: () => payQr(total)}, 'QR')));
 }
