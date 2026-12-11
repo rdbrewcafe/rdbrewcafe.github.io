@@ -310,3 +310,14 @@ h1 {
 .steps li:not(.on) p { display: none; }
 .copy { gap: 20px; }
 .menu .rt .price { font-family: var(--grotesk); font-size: 18px; font-weight: 900; letter-spacing: -0.02em; color: #18292A; }
+
+/* short laptop screens: keep Today, the headline, the cup and the controls; drop the step list */
+@media (min-width: 760px) and (max-height: 800px) {
+	.hero-grid { padding-block: 80px 20px; }
+	.steps, .tag-line { display: none; }
+	h1 { font-size: clamp(32px, 4.2vw, 54px); }
+	.pick { gap: 10px; }
+}
+@media (max-width: 759px) and (max-height: 700px) {
+	.steps { display: none; }
+}

@@ -909,6 +909,7 @@ export function mountCup(els, drinksIn) {
 		build(Math.max(0, drinks.findIndex((x) => x.code === 'SPL')));
 		resize();
 		if (location.hash === '#exploded' || reduce) { auto = false; eTarget = eCur = 1; }
+		if (location.hash === '#still') { auto = false; eTarget = eCur = 0; } // for the share image
 		autoStart = performance.now() + 700;
 		render(performance.now());
 		els.msg.hidden = true;
