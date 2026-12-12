@@ -71,8 +71,8 @@ function renderMenu(items) {
 		img.src = `assets/cups/${String(d.code).toLowerCase()}.jpg`;
 		img.alt = '';
 		img.loading = 'lazy';
-		img.width = 600;
-		img.height = 750;
+		img.width = 900;
+		img.height = 1125;
 		img.addEventListener('error', () => { img.remove(); shot.classList.add('noimg'); shot.textContent = d.code; });
 		shot.append(img);
 
