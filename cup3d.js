@@ -14,7 +14,7 @@ const lcg = (seed) => () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
 // ---------- ingredient looks ----------
 const AMERICANO = new THREE.Color('#5A321C');
 const L = {
-	espresso: {en: 'Espresso', tl: 'KAPE', side: '#2A190F', top: '#A86F3A', rough: 0.3, coat: 0.25},
+	coldbrew: {en: 'Cold brew', tl: 'KAPE', side: '#24150C', top: '#4A2C1A', rough: 0.1, coat: 1},
 	ice: {en: 'Ice', tl: 'YELO'},
 	milk: {en: 'Fresh milk', tl: 'GATAS', side: '#E6DED1', top: '#F1EBE1', rough: 0.3, coat: 0.35, sheen: 0.25},
 	condensed: {en: 'Condensed milk', tl: 'KONDENSADA', side: '#DDBF88', top: '#EBD3A6', rough: 0.14, coat: 1},
@@ -26,6 +26,7 @@ const L = {
 	choco: {en: 'Chocolate sauce', tl: 'TSOKOLATE', side: '#2A160E', top: '#4A2A1E', rough: 0.1, coat: 1},
 	foam: {en: 'Milk foam', tl: 'BULA', side: '#F4EFE6', top: '#FAF7F1', rough: 0.85, coat: 0, sheen: 1},
 };
+L.espresso = L.coldbrew; // older database rows still say 'espresso'
 // Menu order. Layers top to bottom: [ingredient, height, amount]. 'ice' marks where the ice sits in the exploded stack.
 // ---------- geometry (1 unit = 10 cm; a 16 oz cup is 15 cm tall) ----------
 const CUP_H = 1.5, R_TOP = 0.475, R_BOT = 0.31;
@@ -568,7 +569,7 @@ export function mountCup(els, drinksIn, opts = {}) {
 				const yy = cpos.getY(i), rr = Math.hypot(cpos.getX(i), cpos.getZ(i));
 				if (yy >= FILL_TOP - 1e-4 && rr < rIn(FILL_TOP) - 0.006) tmp.copy(order[0].top);
 				else {
-					// in the whole cup, the espresso has already mixed into plain water: an Americano is clear brown
+					// in the whole cup, the cold brew has already mixed into plain water: an Americano is clear brown
 					const mixed = (l) => (l.key === 'water' ? AMERICANO : l.own);
 					tmp.copy(mixed(up[0]));
 					for (let j = 1; j < up.length; j++) tmp.lerp(mixed(up[j]), smooth(up[j].yb - 0.06, up[j].yb + 0.06, yy));
@@ -614,7 +615,7 @@ export function mountCup(els, drinksIn, opts = {}) {
 			document.querySelectorAll('#chips button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === di)));
 		};
 
-		// soft colour blend between layers while they sit together in the cup; crema-coloured tops
+		// soft colour blend between layers while they sit together in the cup
 		const tmp = new THREE.Color();
 		const paint = (e) => {
 			const k = 1 - e;
