@@ -2,6 +2,7 @@
 // Taken with the phone camera, shrunk on the phone (~150 KB), kept in the phone's storage until they upload,
 // then stored in the private "proofs" folder. Works without signal: they upload by themselves later.
 import {h, toast, openSheet, supabase} from './core.js';
+import {manilaDay, addDays} from '../lib/till.js';
 
 const BUCKET = 'proofs';
 
@@ -80,6 +81,26 @@ export async function uploadPending() {
 		}
 	} catch {} finally { uploading = false; }
 }
+// QR payment proof photos are only needed while a payment might be questioned: once a day, the till deletes the ones
+// older than 90 days (the sale itself is kept forever). Expense receipt photos are kept: they're the shop's records.
+// Runs from the app because Supabase only deletes stored files through its Storage API, not from SQL.
+const KEEP_DAYS = 90;
+const CLEANED = 'rdbrew:proofs-cleaned';
+export async function cleanOldProofs() {
+	const today = manilaDay();
+	try { if (localStorage.getItem(CLEANED) === today) return; } catch {}
+	if (!navigator.onLine) return;
+	const {data: old, error} = await supabase.from('sales').select('id, photo').filter('photo', 'not.is', 'null').lte('day', addDays(today, -KEEP_DAYS - 1)).limit(200);
+	if (error) return;
+	if (old.length) {
+		const {error: e1} = await supabase.storage.from(BUCKET).remove(old.map((r) => r.photo));
+		if (e1) return;
+		const {error: e2} = await supabase.from('sales').update({photo: null}).filter('id', 'in', `(${old.map((r) => r.id).join(',')})`);
+		if (e2) return;
+	}
+	try { localStorage.setItem(CLEANED, today); } catch {}
+}
+
 window.addEventListener('online', uploadPending);
 setInterval(uploadPending, 20000);
 

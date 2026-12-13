@@ -6,7 +6,7 @@ import {renderToday} from './today.js';
 import {renderMoney} from './money.js';
 import {renderMenu} from './menu.js';
 import {renderMore, setMorePage} from './more.js';
-import {uploadPending} from './photos.js';
+import {uploadPending, cleanOldProofs} from './photos.js';
 
 const VIEWS = {sell: renderSell, today: renderToday, money: renderMoney, menu: renderMenu, more: renderMore};
 let current = 'sell';
@@ -77,6 +77,7 @@ async function enter(session) {
 	go(start);
 	await loadAll();    // then fresh data from the database
 	renderTop();
+	cleanOldProofs();   // once a day: QR proof photos older than 90 days
 }
 $('#login-form').addEventListener('submit', async (e) => {
 	e.preventDefault();
@@ -99,6 +100,7 @@ document.addEventListener('visibilitychange', () => {
 	Promise.all([loadStatus(), loadMenu(), loadToday(), loadStock()]).then(renderTop);
 	flush();
 	uploadPending();
+	cleanOldProofs();
 });
 
 // offline: keep the app itself on the phone so it opens at the trunk without signal
