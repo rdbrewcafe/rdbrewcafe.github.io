@@ -22,8 +22,8 @@ const pesoPrice = (amount) => {
 	return wrap;
 };
 
-function renderToday(status) {
-	const v = todayView(status);
+function renderToday(status, week) {
+	const v = todayView(status, new Date(), week);
 	$('today').dataset.tone = v.tone;
 	$('today-title').textContent = v.title;
 	$('today-lines').textContent = v.lines.join(' · ');
@@ -132,7 +132,7 @@ function renderLinks(settings) {
 }
 
 function render(data) {
-	renderToday(data.status);
+	renderToday(data.status, data.week);
 	renderAnnouncement(data.settings);
 	renderMenu(visibleItems(data.menu));
 	renderLinks(data.settings);

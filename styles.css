@@ -254,6 +254,8 @@ h1 {
 .today[data-tone="sold_out"] .dot { background: var(--s-ink); }
 .today-title { margin: 0; font-weight: 900; font-size: 22px; letter-spacing: -0.02em; line-height: 1.15; }
 .today[data-tone="open"] .today-title { color: var(--blush); }
+.today[data-tone="next"] .dot { background: var(--blush); }
+.today[data-tone="next"] .today-title { color: var(--blush); }
 .today-lines { margin: 0; font-size: 15px; color: var(--s-ink); }
 .today-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; margin-top: 2px; }
 .today-map { color: var(--s-ink); font-weight: 700; font-size: 14px; text-underline-offset: 3px; }
