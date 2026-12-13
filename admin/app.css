@@ -309,3 +309,11 @@ body.has-order[data-view="sell"] .toast { bottom: calc(var(--tab-h) + env(safe-a
 .tile.other { border: 2px dashed var(--sage); background: transparent; box-shadow: none; }
 .tile.other b { font-size: 30px; line-height: 1; }
 .line .code.other { font-size: 15px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 140px; }
+
+/* receipt QR (admin/receipt.js): white box so phones can scan it in sunlight and in dark mode */
+.qr-box { background: #fff; border-radius: 16px; padding: 14px; width: min(100%, 340px); justify-self: center; }
+.qr-box svg { display: block; width: 100%; height: auto; }
+.receipt-sheet { text-align: center; }
+.last-sale { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+.last-sale .btn { min-height: 48px; }
+.last-sale .x { min-width: 44px; min-height: 44px; border: 0; background: none; font-size: 24px; color: var(--faint); }

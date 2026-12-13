@@ -2,5 +2,6 @@ User-agent: *
 Allow: /
 Disallow: /admin/
 Disallow: /_proto/
+Disallow: /r/
 
 Sitemap: https://rdbrewcafe.github.io/sitemap.xml

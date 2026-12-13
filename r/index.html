@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>rd.brew · receipt + feedback</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1F3536">
+<link rel="icon" type="image/png" href="../assets/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700;800;900&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@1&display=swap">
+<style>
+:root {
+	--bg: #F4F2ED; --card: #FFFFFF; --ink: #18292A; --soft: #3F5354; --faint: #8E9897; --hair: #DEDFDB;
+	--rose: #C86F6A; --blush: #F0BFBC; --night: #1F3536; --on-night: #F7F5F0;
+	--grotesk: "Inter Tight", "Helvetica Neue", Arial, sans-serif;
+	--mono: "Geist Mono", ui-monospace, Menlo, Consolas, monospace;
+	--serif: "Instrument Serif", Georgia, serif;
+	color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+	:root { --bg: #121E1F; --card: #1A2829; --ink: #F3F1EC; --soft: #B9C6C4; --faint: #7F9391; --hair: #2A3D3E; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 var(--grotesk); }
+.wrap { max-width: 460px; margin: 0 auto; padding: 20px 16px 48px; }
+.mono { font-family: var(--mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--soft); }
+header { display: flex; align-items: baseline; justify-content: space-between; padding: 4px 2px 18px; border-bottom: 3px solid var(--ink); margin-bottom: 18px; }
+.mark { font-weight: 900; font-size: 30px; letter-spacing: -.04em; }
+.mark i { display: inline-block; width: 7px; height: 9px; margin: 0 1px; border-radius: 50%; background: var(--rose); transform: rotate(20deg); }
+.card { background: var(--card); border: 1px solid var(--hair); border-radius: 18px; padding: 20px; margin-bottom: 16px; }
+.total { font-weight: 900; font-size: 56px; letter-spacing: -.04em; line-height: 1; margin: 8px 0 4px; }
+.paid { color: var(--soft); margin: 0 0 16px; }
+.meta { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin: 0 0 16px; font-size: 14px; }
+.meta dt { font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--faint); padding-top: 2px; }
+.meta dd { margin: 0; }
+.lines { list-style: none; margin: 0; padding: 14px 0 0; border-top: 1px dashed var(--hair); }
+.lines li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 6px 0; }
+.lines b { font-weight: 800; }
+.lines small { grid-column: 1; color: var(--soft); font-size: 13px; }
+.sum { display: flex; justify-content: space-between; border-top: 1px dashed var(--hair); margin-top: 10px; padding-top: 10px; font-weight: 800; }
+.actions { display: flex; gap: 10px; margin-top: 16px; }
+button, .btn { font: 700 15px var(--grotesk); border-radius: 12px; border: 1.5px solid var(--ink); background: transparent; color: var(--ink); padding: 12px 14px; cursor: pointer; text-decoration: none; text-align: center; }
+.btn.solid, button.solid { background: var(--night); border-color: var(--night); color: var(--on-night); }
+.actions > * { flex: 1; }
+.fine { color: var(--faint); font-size: 12px; margin: 14px 0 0; }
+h2 { font-weight: 900; font-size: 30px; letter-spacing: -.03em; margin: 4px 0 2px; }
+h2 em { font: italic 400 30px var(--serif); letter-spacing: 0; }
+.lead { color: var(--soft); margin: 0 0 14px; }
+.picker { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.picker button { padding: 8px 12px; font-size: 14px; border-width: 1px; }
+.picker button.on { background: var(--night); color: var(--on-night); border-color: var(--night); }
+.drink { border-top: 1px solid var(--hair); padding: 14px 0 6px; }
+.drink > b { display: block; font-weight: 800; margin-bottom: 8px; }
+.faces { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.faces button { font-size: 28px; padding: 8px 0 6px; border-width: 1px; border-color: var(--hair); line-height: 1.1; }
+.faces button small { display: block; font: 500 11px var(--mono); letter-spacing: .06em; color: var(--soft); margin-top: 2px; }
+.faces button.on { border-color: var(--rose); background: color-mix(in srgb, var(--rose) 14%, transparent); }
+.sweet { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.sweet button { font-size: 13px; padding: 7px 10px; border-width: 1px; border-color: var(--hair); font-weight: 500; }
+.sweet button.on { border-color: var(--ink); font-weight: 800; }
+textarea { width: 100%; min-height: 84px; margin: 14px 0 12px; padding: 12px; border: 1px solid var(--hair); border-radius: 12px; background: var(--bg); color: var(--ink); font: 16px/1.4 var(--grotesk); resize: vertical; }
+#send { width: 100%; }
+#send:disabled { opacity: .45; }
+.status { min-height: 1.4em; margin: 10px 0 0; color: var(--soft); font-size: 14px; }
+.status.bad { color: var(--rose); }
+#thanks .links { display: grid; gap: 10px; margin-top: 14px; }
+footer { text-align: center; margin-top: 26px; }
+footer a { color: var(--soft); }
+[hidden] { display: none !important; }
+@media print {
+	body { background: #fff; color: #000; }
+	#rate, #thanks, .actions, footer { display: none !important; }
+	.card { border: 0; padding: 0; }
+}
+</style>
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<main class="wrap">
+	<header>
+		<span class="mark" aria-label="rd.brew">rd<i></i>brew</span>
+		<span class="mono">brewed on the road</span>
+	</header>
+
+	<section class="card" id="receipt" hidden aria-labelledby="receipt-h">
+		<p class="mono" id="receipt-h">Order receipt · Resibo</p>
+		<p class="total" id="r-total"></p>
+		<p class="paid" id="r-paid"></p>
+		<dl class="meta" id="r-meta"></dl>
+		<ul class="lines" id="r-lines"></ul>
+		<div class="actions">
+			<button type="button" id="save">Save</button>
+			<button type="button" id="share">Share</button>
+		</div>
+		<p class="fine">This is an order receipt from rd.brew, not a BIR invoice.</p>
+	</section>
+
+	<section class="card" id="rate" aria-labelledby="rate-h">
+		<p class="mono">10 seconds · Feedback</p>
+		<h2 id="rate-h">How was it? <em>Kumusta?</em></h2>
+		<p class="lead" id="rate-lead">Tap a face. We read every one.</p>
+		<div class="picker" id="picker" hidden></div>
+		<div id="drinks"></div>
+		<textarea id="comment" maxlength="500" placeholder="Anything else? (optional) · May gusto ka pang sabihin?"></textarea>
+		<button type="button" class="solid" id="send" disabled>Send · Ipadala</button>
+		<p class="status" id="status" role="status"></p>
+	</section>
+
+	<section class="card" id="thanks" hidden aria-live="polite">
+		<p class="mono">Salamat!</p>
+		<h2>Got it. <em>Agyamanak!</em></h2>
+		<p class="lead" id="thanks-lead">Thanks for telling us. If you have a minute, a recommendation on Facebook helps other people find the white car.</p>
+		<div class="links">
+			<a class="btn solid" href="https://www.facebook.com/rd.brewcafe/reviews" target="_blank" rel="noopener">Recommend us on Facebook</a>
+			<a class="btn" href="../">Where we're parked next</a>
+		</div>
+	</section>
+
+	<footer><a href="../">rdbrewcafe.github.io</a></footer>
+</main>
+</body>
+</html>

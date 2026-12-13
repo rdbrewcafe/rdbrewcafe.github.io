@@ -5,7 +5,9 @@ import {h, $, peso, uuid, buzz, toast, failed, openSheet, closeSheet, state, emi
 import {orderTotal, orderCups, cashOptions, manilaDay, isCup, lineLabel, unitPrice, toggleAddon, readBackLine, cupLines} from '../lib/till.js';
 import {visibleItems, addonItems} from '../lib/data.js';
 import {addPhotoTo} from './photos.js';
+import {showReceipt} from './receipt.js';
 
+let lastSale = null; // shown as a "Receipt QR" bar until the next sale or ×
 let order = []; // [{key, code, name, price, qty, temp, sweet, iced, hot, addons}]
 let custName = ''; // the name written on this order's cups
 const SWEET = [100, 50, 0];
@@ -123,7 +125,14 @@ function addonSheet(l) {
 export function renderDock() {
 	const dock = $('#dock');
 	dock.textContent = '';
-	if (!order.length) { dock.hidden = true; document.body.classList.remove('has-order'); return; }
+	if (!order.length) {
+		document.body.classList.remove('has-order');
+		dock.hidden = !lastSale || lastSale.voided;
+		if (!dock.hidden) dock.append(h('div', {class: 'last-sale'},
+			h('button', {type: 'button', class: 'btn', onclick: () => showReceipt(lastSale)}, `🧾 Receipt QR · ${peso(lastSale.total)}`),
+			h('button', {type: 'button', class: 'x', 'aria-label': 'Hide receipt button', onclick: () => { lastSale = null; renderDock(); }}, '×')));
+		return;
+	}
 	dock.hidden = false;
 	document.body.classList.add('has-order');
 	const lines = h('div', {class: 'lines'});
@@ -222,13 +231,14 @@ function record(method, total, paid) {
 	};
 	state.sales = [row, ...state.sales];
 	queue('sales', row);
+	lastSale = row;
 	order = [];
 	custName = '';
 	renderDock();
 	emit('money');
 	toast(`Saved ${peso(total)} · ${method === 'cash' ? `Cash${row.change ? ` · change ${peso(row.change)}` : ''}` : 'QR'}`, {
 		action: 'Undo',
-		onAction: () => { row.voided = true; queue('sales', {...row}); emit('money'); toast('Sale undone'); },
+		onAction: () => { row.voided = true; queue('sales', {...row}); emit('money'); renderDock(); toast('Sale undone'); },
 	});
 	return row;
 }

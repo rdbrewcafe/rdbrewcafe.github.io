@@ -2,6 +2,7 @@
 import {h, peso, uuid, toast, failed, openSheet, closeSheet, state, emit, queue, supabase, pendingRows} from './core.js';
 import {summarizeDay, manilaDay, lineLabel} from '../lib/till.js';
 import {addPhotoTo, showPhoto, shrink, pickPhoto, keepPhoto, photoPath} from './photos.js';
+import {showReceipt} from './receipt.js';
 
 const CATS = [['milk', 'Milk'], ['ice', 'Ice'], ['cups', 'Cups & lids'], ['beans', 'Beans'], ['gas', 'Gas'], ['other', 'Other']];
 const time = (iso) => new Date(iso).toLocaleTimeString('en-PH', {timeZone: 'Asia/Manila', hour: 'numeric', minute: '2-digit'});
@@ -70,7 +71,7 @@ export function renderMoney(root) {
 			: wantsPhoto ? h('button', {type: 'button', class: 'pic add', 'aria-label': 'Add photo', onclick: async () => { if (await addPhotoTo(table, r, queue)) emit('money'); }}, '📷') : null;
 		book.append(h('div', {class: `entry ${kind}${r.voided ? ' voided' : ''}`},
 			h('span', {class: 't'}, time(r.created_at)),
-			h('span', {class: 'w'}, what, photoBtn),
+			h('span', {class: 'w'}, what, photoBtn, kind === 'sale' && !r.voided ? h('button', {type: 'button', class: 'pic', 'aria-label': 'Receipt QR', onclick: () => showReceipt(r)}, '🧾') : null),
 			h('b', {class: 'a'}, `${kind === 'exp' ? '−' : ''}${peso(kind === 'sale' ? r.total : r.amount)}`),
 			r.voided ? h('span', {class: 'v'}, 'void') : del));
 	});

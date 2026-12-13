@@ -1,7 +1,7 @@
-// More: Reports, This week (schedule), Stock, Account.
+// More: Reports, Feedback, This week (schedule), Stock, Account.
 import {h, peso, toast, failed, openSheet, closeSheet, state, emit, supabase, loadSchedule, loadStock, lowStock} from './core.js';
 import {report, manilaDay, addDays} from '../lib/till.js';
-import {safeUrl} from '../lib/data.js';
+import {safeUrl, DEFAULT_MENU} from '../lib/data.js';
 
 let page = '';
 export const setMorePage = (p) => { page = p; };
@@ -9,6 +9,7 @@ export const setMorePage = (p) => { page = p; };
 export function renderMore(root) {
 	root.textContent = '';
 	if (page === 'reports') return renderReports(root);
+	if (page === 'feedback') return renderFeedback(root);
 	if (page === 'schedule') return renderSchedule(root);
 	if (page === 'stock') return renderStock(root);
 	if (page === 'account') return renderAccount(root);
@@ -18,6 +19,7 @@ export function renderMore(root) {
 	root.append(h('h2', {class: 'title'}, 'More'),
 		h('div', {class: 'more-list'},
 			item('reports', 'Reports', 'Sales, best sellers, busy hours, profit'),
+			item('feedback', 'Feedback', 'What customers said from the receipt QR'),
 			item('schedule', 'This week', 'Plan where you’ll park; shows on the website'),
 			item('stock', 'Stock', 'Cups, lids, milk, beans…', low ? `${low} low` : ''),
 			item('account', 'Account', 'Links, password, log out')));
@@ -26,6 +28,38 @@ export function renderMore(root) {
 const back = (root, title) => h('div', {class: 'subhead'},
 	h('button', {type: 'button', class: 'backbtn', onclick: () => { page = ''; renderMore(root); }}, '‹ More'),
 	h('h2', {class: 'title'}, title));
+
+// ---------- feedback (supabase/007_feedback.sql; customers send it from rdbrewcafe.github.io/r/) ----------
+const FACE = {1: '😕', 2: '🙂', 3: '😍'};
+const SWEET_LABEL = {less: 'too sweet', right: 'sweet just right', more: 'not sweet enough'};
+async function renderFeedback(root) {
+	root.append(back(root, 'Feedback'));
+	const body = h('div', {class: 'stack'}, h('p', {class: 'hint'}, 'Loading…'));
+	root.append(body);
+	const since = new Date(Date.now() - 30 * 864e5).toISOString();
+	const {data, error} = await supabase.from('feedback').select('*').gte('created_at', since).order('created_at', {ascending: false}).limit(500);
+	body.textContent = '';
+	if (error) return body.append(h('p', {class: 'hint'}, `Couldn't load feedback: ${error.message}. If it's the first time, paste supabase/007_feedback.sql into Supabase first.`));
+	if (!data.length) return body.append(h('p', {class: 'hint'}, 'Nothing yet (last 30 days). Show the 🧾 Receipt QR after a sale; the receipt asks how the drink was.'));
+	const names = Object.fromEntries(DEFAULT_MENU.map((d) => [d.code, d.name]));
+	const by = new Map();
+	for (const f of data) {
+		const d = by.get(f.drink) || {n: 0, love: 0, meh: 0, less: 0, more: 0};
+		d.n += 1; if (f.rating === 3) d.love += 1; if (f.rating === 1) d.meh += 1; if (f.sweet === 'less') d.less += 1; if (f.sweet === 'more') d.more += 1;
+		by.set(f.drink, d);
+	}
+	body.append(h('p', {class: 'hint'}, `${data.length} rating${data.length === 1 ? '' : 's'} in the last 30 days`),
+		h('div', {class: 'book'}, [...by].sort((a, b) => b[1].n - a[1].n).map(([code, d]) => h('div', {class: 'entry'},
+			h('span', {class: 't'}, code),
+			h('span', {class: 'w'}, `${names[code] || code} · 😍 ${d.love} · 😕 ${d.meh}${d.less ? ` · ${d.less} too sweet` : ''}${d.more ? ` · ${d.more} not sweet enough` : ''}`),
+			h('b', {class: 'a'}, `${Math.round((d.love / d.n) * 100)}% 😍`)))));
+	const notes = data.filter((f) => f.comment);
+	body.append(h('h3', {class: 'sub'}, 'Comments'), notes.length
+		? h('div', {class: 'book'}, notes.map((f) => h('div', {class: 'entry'},
+			h('span', {class: 't'}, new Date(f.created_at).toLocaleDateString('en-PH', {timeZone: 'Asia/Manila', month: 'short', day: 'numeric'})),
+			h('span', {class: 'w'}, `${FACE[f.rating] || ''} ${f.drink}${f.sweet ? ` (${SWEET_LABEL[f.sweet]})` : ''}: ${f.comment}`))))
+		: h('p', {class: 'hint'}, 'No written comments yet.'));
+}
 
 // ---------- reports ----------
 let range = 7;
