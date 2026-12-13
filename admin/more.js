@@ -51,6 +51,7 @@ async function renderReports(root) {
 	body.append(
 		h('div', {class: 'stats'}, stat('Sales', peso(r.sales), 'big'), stat('Cups', String(r.cups), 'big'), stat('Cash', peso(r.cash)), stat('QR', peso(r.qr)), stat('Expenses', peso(r.expenses)), stat('Profit', peso(r.profit), r.profit < 0 ? 'neg' : '')),
 		bars('Best sellers (cups)', r.items, String),
+		bars('Add-ons sold', r.addons, String),
 		bars('Busy hours (cups)', r.hours, String),
 		bars('By spot (sales)', r.spots, peso),
 		h('div', {class: 'card'}, h('h3', {}, 'Day by day'), r.days.length ? h('table', {class: 'days'},

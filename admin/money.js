@@ -52,7 +52,7 @@ export function renderMoney(root) {
 	if (!rows.length) book.append(h('p', {class: 'hint'}, 'No sales yet today.'));
 	rows.forEach(({kind, r}) => {
 		const what = kind === 'sale'
-			? `${r.items.map((l) => `${l.qty}× ${lineLabel(l)}`).join(', ')} · ${r.method === 'cash' ? 'Cash' : 'QR'}`
+			? `${r.name ? `${r.name} · ` : ''}${r.items.map((l) => `${l.qty}× ${lineLabel(l)}`).join(', ')} · ${r.method === 'cash' ? 'Cash' : 'QR'}`
 			: `Expense · ${(CATS.find(([k]) => k === r.category) || [0, r.category])[1]}${r.note ? ` · ${r.note}` : ''}${r.from_box ? '' : ' · not from box'}`;
 		const del = h('button', {type: 'button', class: 'void'}, 'Void');
 		let armed = false;
