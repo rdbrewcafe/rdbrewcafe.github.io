@@ -103,7 +103,7 @@ document.addEventListener('visibilitychange', () => {
 	cleanOldProofs();
 });
 
-// offline: keep the app itself on the phone so it opens at the trunk without signal
+// offline: keep the app itself on the phone so it opens at the car without signal
 if ('serviceWorker' in navigator) {
 	const hadController = Boolean(navigator.serviceWorker.controller);
 	navigator.serviceWorker.register('sw.js').catch(() => {});

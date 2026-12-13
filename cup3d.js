@@ -150,7 +150,7 @@ const drawTag = (d, idx, total = 8) => {
 	g.lineWidth = 1.1; g.lineCap = 'round'; g.strokeStyle = PAPER; g.stroke(new Path2D('M 0.3,-5 C -2.2,-2 2.2,1.6 -0.3,5'));
 	g.restore();
 	text('brew', 26 + 1.305 * 30, 86, grot(30), INK, 'left', -1.2);
-	text('TRUNK COFFEE · PH', TW - 26, 74, mono(11), FAINT, 'right', 1.6);
+	text('BREWED ON THE ROAD', TW - 26, 74, mono(11), FAINT, 'right', 1.6);
 	text('KM 0 → ∞', TW - 26, 88, mono(11), FAINT, 'right', 1.6);
 	rule(108, INK, 1.5);
 	g.fillStyle = d.color; g.fillRect(0, 122, TW, 14);
