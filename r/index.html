@@ -69,6 +69,12 @@ textarea { width: 100%; min-height: 84px; margin: 14px 0 12px; padding: 12px; bo
 #thanks .links { display: grid; gap: 10px; margin-top: 14px; }
 footer { text-align: center; margin-top: 26px; }
 footer a { color: var(--soft); }
+.photo { position: fixed; inset: 0; z-index: 10; background: rgba(12, 20, 21, .92); display: grid; place-items: center; padding: 16px; overflow: auto; }
+.photo-in { width: min(100%, 420px); display: grid; gap: 12px; text-align: center; color: #F7F5F0; }
+.photo img { width: 100%; height: auto; border-radius: 12px; background: #F4F2ED; -webkit-touch-callout: default; }
+.photo p { margin: 0; font-weight: 700; }
+.photo .row { display: flex; gap: 10px; }
+.photo .row > * { flex: 1; border-color: #F7F5F0; color: #F7F5F0; }
 [hidden] { display: none !important; }
 @media print {
 	body { background: #fff; color: #000; }
@@ -92,7 +98,7 @@ footer a { color: var(--soft); }
 		<dl class="meta" id="r-meta"></dl>
 		<ul class="lines" id="r-lines"></ul>
 		<div class="actions">
-			<button type="button" id="save">Save</button>
+			<button type="button" id="save">Save photo</button>
 			<button type="button" id="share">Share</button>
 		</div>
 		<p class="fine">This is an order receipt from rd.brew, not a BIR invoice.</p>
@@ -120,6 +126,17 @@ footer a { color: var(--soft); }
 	</section>
 
 	<footer><a href="../">rdbrewcafe.github.io</a></footer>
+
+	<div class="photo" id="photo" hidden role="dialog" aria-label="Receipt photo">
+		<div class="photo-in">
+			<p>Press and hold the picture, then Save image · I-hold para ma-save</p>
+			<img alt="Your rd.brew receipt">
+			<div class="row">
+				<a class="btn" download>Download</a>
+				<button type="button" id="photo-close">Close</button>
+			</div>
+		</div>
+	</div>
 </main>
 </body>
 </html>

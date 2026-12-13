@@ -5,6 +5,7 @@ import {decodeSale, saleRef} from '../lib/receipt.js';
 import {DEFAULT_MENU} from '../lib/data.js';
 import {unitPrice} from '../lib/till.js';
 import {supabase} from '../lib/db.js';
+import {savePhoto} from './photo.js';
 
 const $ = (id) => document.getElementById(id);
 function h(tag, attrs = {}, ...kids) {
@@ -48,7 +49,11 @@ if (sale) {
 		$('r-lines').append(h('li', {}, h('b', {}, `${l.qty}× ${l.name}`), h('span', {}, peso(unitPrice(l) * l.qty)), what ? h('small', {}, what) : null));
 	}
 	$('r-lines').after(h('div', {class: 'sum'}, h('span', {}, 'Total'), h('span', {}, peso(sale.total))));
-	$('save').addEventListener('click', () => window.print());
+	$('save').addEventListener('click', async () => {
+		$('save').textContent = 'Making photo…';
+		try { await savePhoto(sale, $('photo')); } finally { $('save').textContent = 'Save photo'; }
+	});
+	$('photo-close').addEventListener('click', () => { $('photo').hidden = true; });
 	$('share').addEventListener('click', async () => {
 		const data = {title: 'rd.brew receipt', text: `rd.brew receipt · ${peso(sale.total)} · ${saleRef(sale.id)}`, url: location.href};
 		try {
