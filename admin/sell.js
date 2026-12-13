@@ -1,11 +1,13 @@
-// Sell: tap a drink to add it (iced, 100% sweet by default), adjust on the order line, then Cash or QR (GCash or any bank app).
-// Hold a drink for a second to mark it sold out (or back on). "+ Other item" adds anything else (water, an extra shot…).
+// Sell: tap a drink to add it (iced, 100% sweet by default), adjust on the order line (+ Add-on for extras),
+// then Review: read it back, say the total, write the cups, then Cash or QR (GCash or any bank app).
+// Hold a drink for a second to mark it sold out (or back on). "+ Other item" adds anything else (water, snacks…).
 import {h, $, peso, uuid, buzz, toast, failed, openSheet, closeSheet, state, emit, queue, supabase, lowStock, thumb} from './core.js';
-import {orderTotal, orderCups, cashOptions, manilaDay, isCup, lineLabel} from '../lib/till.js';
-import {visibleItems} from '../lib/data.js';
+import {orderTotal, orderCups, cashOptions, manilaDay, isCup, lineLabel, unitPrice, toggleAddon, readBackLine, cupLines} from '../lib/till.js';
+import {visibleItems, addonItems} from '../lib/data.js';
 import {addPhotoTo} from './photos.js';
 
-let order = []; // [{key, code, name, price, qty, temp, sweet, iced, hot}]
+let order = []; // [{key, code, name, price, qty, temp, sweet, iced, hot, addons}]
+let custName = ''; // the name written on this order's cups
 const SWEET = [100, 50, 0];
 
 export function renderSell(root) {
@@ -43,7 +45,7 @@ export function renderSell(root) {
 		});
 		grid.append(tile);
 	});
-	grid.append(h('button', {type: 'button', class: 'tile other', onclick: otherItem}, h('b', {}, '+'), h('span', {}, 'Other item'), h('small', {}, 'water, extra shot…')));
+	grid.append(h('button', {type: 'button', class: 'tile other', onclick: otherItem}, h('b', {}, '+'), h('span', {}, 'Other item'), h('small', {}, 'water, snacks…')));
 	root.append(grid, h('p', {class: 'hint'}, 'Tap to add · hold to mark sold out'));
 	renderDock();
 }
@@ -81,10 +83,41 @@ function otherItem() {
 function add(d) {
 	buzz();
 	const temp = d.iced === false ? 'hot' : 'iced';
-	const same = order.find((l) => l.code === d.code && l.temp === temp && l.sweet === 100);
+	const same = order.find((l) => l.code === d.code && l.temp === temp && l.sweet === 100 && !(l.addons || []).length);
 	if (same) same.qty += 1;
 	else order.push({key: uuid(), code: d.code, name: d.name, price: d.price, qty: 1, temp, sweet: 100, iced: d.iced !== false, hot: d.hot !== false});
 	renderDock();
+}
+
+// ---------- add-ons: per line; on a line of 2+ cups, ask whether it's for one cup or all ----------
+function editAddons(l) {
+	if (!addonItems(state.menu).length) return toast('No add-ons yet. Add them in the Menu tab.');
+	if (l.qty === 1) return addonSheet(l);
+	openSheet(`${l.code} · ${l.qty} cups`, h('div', {class: 'stack'},
+		h('p', {class: 'big-note'}, 'Add-ons for…'),
+		h('div', {class: 'paytwo'},
+			h('button', {type: 'button', class: 'btn big', onclick: () => addonSheet(splitOne(l))}, '1 cup'),
+			h('button', {type: 'button', class: 'btn big ghost', onclick: () => addonSheet(l)}, `All ${l.qty}`))));
+}
+function splitOne(l) {
+	l.qty -= 1;
+	const one = {...l, key: uuid(), qty: 1, addons: [...(l.addons || [])]};
+	order.splice(order.indexOf(l) + 1, 0, one);
+	renderDock();
+	return one;
+}
+function addonSheet(l) {
+	const list = h('div', {class: 'addons'});
+	const draw = () => {
+		list.textContent = '';
+		addonItems(state.menu).forEach((a) => {
+			const on = (l.addons || []).some((x) => x.code === a.code);
+			list.append(h('button', {type: 'button', class: `addon${on ? ' on' : ''}`, 'aria-pressed': String(on), onclick: () => { buzz(); l.addons = toggleAddon(l.addons, a); draw(); renderDock(); }},
+				h('b', {}, a.name), h('small', {}, a.price ? `+${peso(a.price)}` : 'free'), a.milk ? h('em', {}, 'milk · pick one') : null));
+		});
+	};
+	draw();
+	openSheet(`${l.qty > 1 ? `${l.qty}× ` : ''}${l.code} · add-ons`, h('div', {class: 'stack'}, list, h('button', {type: 'button', class: 'btn big', onclick: closeSheet}, 'Done')));
 }
 
 export function renderDock() {
@@ -95,23 +128,44 @@ export function renderDock() {
 	document.body.classList.add('has-order');
 	const lines = h('div', {class: 'lines'});
 	order.forEach((l) => {
+		const cup = isCup(l), adds = l.addons || [];
 		lines.append(h('div', {class: 'line'},
 			h('div', {class: 'qty'},
 				h('button', {type: 'button', 'aria-label': `One less ${l.code}`, onclick: () => { l.qty -= 1; if (l.qty <= 0) order = order.filter((x) => x !== l); renderDock(); }}, '−'),
 				h('b', {}, `${l.qty}×`),
 				h('button', {type: 'button', 'aria-label': `One more ${l.code}`, onclick: () => { l.qty += 1; renderDock(); }}, '+')),
-			h('b', {class: `code${isCup(l) ? '' : ' other'}`}, lineLabel(l)),
-			isCup(l) ? h('button', {type: 'button', class: 'opt', disabled: !(l.iced && l.hot), onclick: () => { l.temp = l.temp === 'iced' ? 'hot' : 'iced'; renderDock(); }}, l.temp === 'iced' ? 'Iced' : 'Hot') : h('span', {}),
-			isCup(l) ? h('button', {type: 'button', class: 'opt', onclick: () => { l.sweet = SWEET[(SWEET.indexOf(l.sweet) + 1) % SWEET.length]; renderDock(); }}, `${l.sweet}% sweet`) : h('span', {}),
-			h('span', {class: 'amt'}, peso(l.price * l.qty))));
+			h('div', {class: 'what'}, h('b', {class: `code${cup ? '' : ' other'}`}, lineLabel(l)), adds.length ? h('small', {}, adds.map((a) => a.code).join(' ')) : null),
+			h('span', {class: 'amt'}, peso(unitPrice(l) * l.qty)),
+			cup ? h('div', {class: 'opts'},
+				h('button', {type: 'button', class: 'opt', disabled: !(l.iced && l.hot), onclick: () => { l.temp = l.temp === 'iced' ? 'hot' : 'iced'; renderDock(); }}, l.temp === 'iced' ? 'Iced' : 'Hot'),
+				h('button', {type: 'button', class: 'opt', onclick: () => { l.sweet = SWEET[(SWEET.indexOf(l.sweet) + 1) % SWEET.length]; renderDock(); }}, `${l.sweet}% sweet`),
+				h('button', {type: 'button', class: `opt${adds.length ? ' on' : ''}`, onclick: () => editAddons(l)}, adds.length ? `Add-ons · ${adds.length}` : '+ Add-on')) : null));
 	});
 	const total = orderTotal(order);
 	dock.append(lines,
 		h('div', {class: 'pay'},
-			h('button', {type: 'button', class: 'clear', onclick: () => { order = []; renderDock(); }}, 'Clear'),
+			h('button', {type: 'button', class: 'clear', onclick: () => { order = []; custName = ''; renderDock(); }}, 'Clear'),
 			h('div', {class: 'tot'}, h('small', {}, `${orderCups(order)} cup${orderCups(order) === 1 ? '' : 's'}${order.some((l) => !isCup(l)) ? ' + other' : ''}`), h('b', {}, peso(total))),
+			h('button', {type: 'button', class: 'btn review', onclick: review}, `Review · ${peso(total)}`)));
+}
+
+// ---------- review: say it back, say the total, write the cups, then take payment ----------
+function review() {
+	const total = orderTotal(order);
+	const name = h('input', {type: 'text', maxlength: 20, value: custName, placeholder: 'Optional', autocomplete: 'off', autocapitalize: 'words', 'aria-label': 'Name for the cups'});
+	const cups = h('ol', {class: 'cuplines'});
+	const drawCups = () => { cups.textContent = ''; cupLines(order, custName).forEach((t) => cups.append(h('li', {}, t))); };
+	name.addEventListener('input', () => { custName = name.value; drawCups(); });
+	drawCups();
+	openSheet('Read it back', h('div', {class: 'stack'},
+		h('ul', {class: 'readback'}, order.map((l) => h('li', {}, readBackLine(l)))),
+		h('div', {class: 'say-total'}, h('small', {}, 'Total'), h('b', {}, peso(total))),
+		h('label', {}, 'Name for the cups', name),
+		orderCups(order) ? [h('p', {class: 'label'}, 'Write on the cups'), cups] : null,
+		h('div', {class: 'paytwo'},
 			h('button', {type: 'button', class: 'btn cash', onclick: () => payCash(total)}, 'Cash'),
-			h('button', {type: 'button', class: 'btn qr', onclick: () => payQr(total)}, 'QR')));
+			h('button', {type: 'button', class: 'btn qr', onclick: () => payQr(total)}, 'QR'))));
+	document.activeElement?.blur(); // don't pop the keyboard over the read-back
 }
 
 function payCash(total) {
@@ -161,12 +215,14 @@ function record(method, total, paid) {
 		paid,
 		change: Math.max(0, paid - total),
 		cups: orderCups(order),
-		items: order.map(({code, name, price, qty, temp, sweet}) => ({code, name, price, qty, temp, sweet})),
+		items: order.map(({code, name, price, qty, temp, sweet, addons}) => ({code, name, price, qty, temp, sweet, ...(addons?.length ? {addons} : {})})),
 		voided: false,
+		...(custName.trim() ? {name: custName.trim()} : {}),
 	};
 	state.sales = [row, ...state.sales];
 	queue('sales', row);
 	order = [];
+	custName = '';
 	renderDock();
 	emit('money');
 	toast(`Saved ${peso(total)} · ${method === 'cash' ? `Cash${row.change ? ` · change ${peso(row.change)}` : ''}` : 'QR'}`, {

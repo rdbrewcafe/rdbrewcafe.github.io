@@ -132,7 +132,10 @@ textarea { min-height: 80px; resize: vertical; }
 	padding: 10px 14px 12px; display: grid; gap: 8px;
 }
 .lines { display: grid; gap: 6px; }
-.line { display: grid; grid-template-columns: auto auto 1fr auto auto; align-items: center; gap: 8px; }
+.line { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 8px; }
+.line .what { display: grid; line-height: 1.15; min-width: 0; }
+.line .what small { font-family: var(--mono); font-size: 11.5px; color: var(--soft); overflow-wrap: anywhere; }
+.line .opts { grid-column: 2 / -1; display: flex; gap: 6px; flex-wrap: wrap; }
 .line .code { font-weight: 900; font-size: 17px; }
 .line .amt { font-weight: 800; min-width: 56px; text-align: right; }
 .qty { display: inline-flex; align-items: center; gap: 2px; }
@@ -140,14 +143,33 @@ textarea { min-height: 80px; resize: vertical; }
 .qty b { min-width: 30px; text-align: center; font-weight: 900; }
 .opt { min-height: 36px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--hair); background: var(--paper); font-size: 13px; font-weight: 700; white-space: nowrap; }
 .opt:disabled { opacity: 0.55; cursor: default; }
-@media (max-width: 400px) { .line { grid-template-columns: auto auto 1fr auto; } .line .amt { display: none; } }
-.pay { display: grid; grid-template-columns: auto 1fr 1.1fr 1.1fr; gap: 8px; align-items: center; }
+.opt.on { background: var(--night); color: var(--paper); border-color: var(--night); }
+.pay { display: grid; grid-template-columns: auto 1fr 1.5fr; gap: 8px; align-items: center; }
 .pay .clear { min-height: 52px; padding: 0 10px; border: 0; background: none; color: var(--faint); font-weight: 700; text-decoration: underline; }
 .tot { display: grid; line-height: 1.1; }
 .tot small { font-size: 12px; color: var(--faint); }
 .tot b { font-size: 24px; font-weight: 900; letter-spacing: -0.03em; }
 .pay .btn { min-height: 56px; font-size: 18px; padding: 0 8px; }
-.pay .cash { background: var(--blush); border-color: var(--blush); color: var(--night); }
+.pay .review { background: var(--blush); border-color: var(--blush); color: var(--night); }
+
+.readback { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.readback li { font-size: 21px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.25; }
+.say-total { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 14px; border-radius: 14px; background: var(--blush-soft); }
+.say-total small { font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--soft); }
+.say-total b { font-size: 44px; font-weight: 900; letter-spacing: -0.04em; line-height: 1; }
+.cuplines { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; counter-reset: cup; }
+.cuplines li { counter-increment: cup; font-family: var(--mono); font-size: 16px; padding: 8px 10px; border: 1px dashed var(--sage); border-radius: 10px; }
+.cuplines li::before { content: counter(cup) ". "; color: var(--faint); }
+.paytwo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.paytwo .btn { min-height: 60px; font-size: 20px; }
+.paytwo .cash { background: var(--blush); border-color: var(--blush); color: var(--night); }
+.addons { display: grid; gap: 8px; }
+.addon { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 10px; min-height: 56px; padding: 8px 14px; border-radius: 14px; border: 1.5px solid var(--hair); background: var(--card); text-align: left; color: inherit; }
+.addon b { font-size: 17px; font-weight: 800; }
+.addon small { font-family: var(--mono); font-size: 13px; color: var(--soft); }
+.addon em { grid-column: 1 / -1; font-style: normal; font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); }
+.addon.on { background: var(--night); border-color: var(--night); color: var(--paper); }
+.addon.on small, .addon.on em { color: var(--sage); }
 
 .cashopts { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
 .cashopts button { min-height: 56px; border-radius: 12px; border: 1.5px solid var(--hair); background: var(--card); font-weight: 900; font-size: 18px; }
