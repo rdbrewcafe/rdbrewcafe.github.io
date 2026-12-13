@@ -317,3 +317,17 @@ body.has-order[data-view="sell"] .toast { bottom: calc(var(--tab-h) + env(safe-a
 .last-sale { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
 .last-sale .btn { min-height: 48px; }
 .last-sale .x { min-width: 44px; min-height: 44px; border: 0; background: none; font-size: 24px; color: var(--faint); }
+.receipt-sheet .tl { margin: -6px 0 0; color: var(--soft); font-style: italic; }
+
+/* iced | hot: both always visible; a drink that comes both ways waits for a tap (rose outline) and can't be paid yet */
+.temp { display: inline-flex; border-radius: 999px; }
+.temp .opt { border-radius: 0; min-width: 58px; }
+.temp .opt:first-child { border-radius: 999px 0 0 999px; }
+.temp .opt:last-child { border-radius: 0 999px 999px 0; border-left: 0; }
+.temp.need { box-shadow: 0 0 0 2px var(--bad); animation: need 1.2s ease-in-out infinite; }
+@keyframes need { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--bad) 35%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .temp.need { animation: none; } }
+.opt.fixed { opacity: 0.7; }
+
+/* "‹ Change the order" / "‹ Back to the read-back" at the top of the pay sheets */
+.backlink { justify-self: start; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--soft); font-size: 16px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }

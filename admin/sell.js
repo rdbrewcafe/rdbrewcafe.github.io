@@ -2,7 +2,7 @@
 // then Review: read it back, say the total, write the cups, then Cash or QR (GCash or any bank app).
 // Hold a drink for a second to mark it sold out (or back on). "+ Other item" adds anything else (water, snacks…).
 import {h, $, peso, uuid, buzz, toast, failed, openSheet, closeSheet, state, emit, queue, supabase, lowStock, thumb} from './core.js';
-import {orderTotal, orderCups, cashOptions, manilaDay, isCup, lineLabel, unitPrice, toggleAddon, readBackLine, cupLines} from '../lib/till.js';
+import {orderTotal, orderCups, cashOptions, manilaDay, isCup, lineLabel, unitPrice, toggleAddon, readBackLine, cupLines, needsTemp} from '../lib/till.js';
 import {visibleItems, addonItems} from '../lib/data.js';
 import {addPhotoTo} from './photos.js';
 import {showReceipt} from './receipt.js';
@@ -84,7 +84,8 @@ function otherItem() {
 
 function add(d) {
 	buzz();
-	const temp = d.iced === false ? 'hot' : 'iced';
+	// no default when a drink comes both ways: the line waits for a tap on Iced or Hot (and can't be paid until then)
+	const temp = d.iced === false ? 'hot' : d.hot === false ? 'iced' : null;
 	const same = order.find((l) => l.code === d.code && l.temp === temp && l.sweet === 100 && !(l.addons || []).length);
 	if (same) same.qty += 1;
 	else order.push({key: uuid(), code: d.code, name: d.name, price: d.price, qty: 1, temp, sweet: 100, iced: d.iced !== false, hot: d.hot !== false});
@@ -146,7 +147,10 @@ export function renderDock() {
 			h('div', {class: 'what'}, h('b', {class: `code${cup ? '' : ' other'}`}, lineLabel(l)), adds.length ? h('small', {}, adds.map((a) => a.code).join(' ')) : null),
 			h('span', {class: 'amt'}, peso(unitPrice(l) * l.qty)),
 			cup ? h('div', {class: 'opts'},
-				h('button', {type: 'button', class: 'opt', disabled: !(l.iced && l.hot), onclick: () => { l.temp = l.temp === 'iced' ? 'hot' : 'iced'; renderDock(); }}, l.temp === 'iced' ? 'Iced' : 'Hot'),
+				l.iced && l.hot
+					? h('div', {class: `temp${l.temp ? '' : ' need'}`, role: 'group', 'aria-label': `${l.code} iced or hot`},
+						['iced', 'hot'].map((t) => h('button', {type: 'button', class: `opt${l.temp === t ? ' on' : ''}`, 'aria-pressed': String(l.temp === t), onclick: () => { buzz(); l.temp = t; renderDock(); }}, t === 'iced' ? 'Iced' : 'Hot')))
+					: h('span', {class: 'opt fixed'}, l.temp === 'hot' ? 'Hot only' : 'Iced only'),
 				h('button', {type: 'button', class: 'opt', onclick: () => { l.sweet = SWEET[(SWEET.indexOf(l.sweet) + 1) % SWEET.length]; renderDock(); }}, `${l.sweet}% sweet`),
 				h('button', {type: 'button', class: `opt${adds.length ? ' on' : ''}`, onclick: () => editAddons(l)}, adds.length ? `Add-ons · ${adds.length}` : '+ Add-on')) : null));
 	});
@@ -160,6 +164,12 @@ export function renderDock() {
 
 // ---------- review: say it back, say the total, write the cups, then take payment ----------
 function review() {
+	const missing = needsTemp(order);
+	if (missing.length) {
+		closeSheet();
+		renderDock();
+		return toast(`Iced or hot? Tap one for ${missing.map((l) => l.code).join(', ')}.`, {bad: true});
+	}
 	const total = orderTotal(order);
 	const name = h('input', {type: 'text', maxlength: 20, value: custName, placeholder: 'Optional', autocomplete: 'off', autocapitalize: 'words', enterkeyhint: 'done', 'aria-label': 'Name for the cups'});
 	const cups = h('ol', {class: 'cuplines'});
@@ -168,6 +178,7 @@ function review() {
 	name.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); name.blur(); } }); // Done on the keyboard closes it
 	drawCups();
 	openSheet('Read it back', h('div', {class: 'stack'},
+		h('button', {type: 'button', class: 'backlink', onclick: closeSheet}, '‹ Change the order'),
 		h('ul', {class: 'readback'}, order.map((l) => h('li', {}, readBackLine(l)))),
 		h('div', {class: 'say-total'}, h('small', {}, 'Total'), h('b', {}, peso(total))),
 		h('label', {}, 'Name for the cups', name),
@@ -198,23 +209,24 @@ function payCash(total) {
 		given = Math.round(Number(custom.value) || 0);
 		show();
 	});
-	const done = h('button', {type: 'button', class: 'btn big', onclick: () => { record('cash', total, given); closeSheet(); }}, 'Done · save sale');
-	openSheet(`Cash · ${peso(total)}`, h('div', {class: 'stack'}, h('p', {class: 'label'}, 'They gave · Bayad'), opts, custom, change, done));
+	const done = h('button', {type: 'button', class: 'btn big', onclick: () => { closeSheet(); record('cash', total, given); }}, 'Done · save sale');
+	openSheet(`Cash · ${peso(total)}`, h('div', {class: 'stack'}, h('button', {type: 'button', class: 'backlink', onclick: review}, '‹ Back to the read-back'), h('p', {class: 'label'}, 'They gave · Bayad'), opts, custom, change, done));
 	show();
 }
 
 function payQr(total) {
 	openSheet(`QR · ${peso(total)}`, h('div', {class: 'stack'},
+		h('button', {type: 'button', class: 'backlink', onclick: review}, '‹ Back to the read-back'),
 		h('p', {class: 'big-note'}, `Check ${peso(total)} came in on GCash or MariBank before tapping.`),
-		h('button', {type: 'button', class: 'btn big', onclick: () => { record('qr', total, total); closeSheet(); }}, 'Received · save sale'),
+		h('button', {type: 'button', class: 'btn big', onclick: () => { closeSheet(); record('qr', total, total); }}, 'Received · save sale'),
 		h('button', {type: 'button', class: 'btn big ghost', onclick: () => {
-			const row = record('qr', total, total);
 			closeSheet();
+			const row = record('qr', total, total, {receipt: false}); // camera first; the 🧾 bar stays for the receipt
 			addPhotoTo('sales', row, queue); // opens the camera straight from this tap
 		}}, '📷 Received + photo of proof')));
 }
 
-function record(method, total, paid) {
+function record(method, total, paid, {receipt = true} = {}) {
 	const row = {
 		id: uuid(),
 		created_at: new Date().toISOString(),
@@ -236,10 +248,9 @@ function record(method, total, paid) {
 	custName = '';
 	renderDock();
 	emit('money');
-	toast(`Saved ${peso(total)} · ${method === 'cash' ? `Cash${row.change ? ` · change ${peso(row.change)}` : ''}` : 'QR'}`, {
-		action: 'Undo',
-		onAction: () => { row.voided = true; queue('sales', {...row}); emit('money'); renderDock(); toast('Sale undone'); },
-	});
+	const undo = () => { row.voided = true; queue('sales', {...row}); emit('money'); renderDock(); toast('Sale undone'); };
+	if (receipt) showReceipt(row, {saved: true, onUndo: undo}); // pops up by itself: the reminder to offer the receipt
+	else toast(`Saved ${peso(total)} · QR`, {action: 'Undo', onAction: undo});
 	return row;
 }
 
