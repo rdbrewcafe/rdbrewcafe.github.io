@@ -61,7 +61,7 @@ export async function receiptPng(sale) {
 	text(peso(sale.total), W - M, y, `900 48px ${F.g}`, C.ink, 'right');
 	y += 110;
 	text('Salamat! · rdbrewcafe.github.io', M, y, `500 30px ${F.g}`, C.soft);
-	text('Order receipt from rd.brew, not a BIR invoice.', M, y + 50, `500 26px ${F.g}`, C.faint);
+	text('Paperless receipt, for Mother Earth.', M, y + 50, `500 26px ${F.g}`, C.faint);
 
 	return new Promise((res) => cv.toBlob(res, 'image/png'));
 }
