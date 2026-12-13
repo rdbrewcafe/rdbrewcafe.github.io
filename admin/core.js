@@ -57,6 +57,25 @@ export function openSheet(title, body, {onClose} = {}) {
 }
 export function closeSheet() { sheetClose?.(); }
 
+// The phone keyboard covers the bottom of the screen without moving fixed things up.
+// --kb is how much it covers; the sheet sits on top of it, and the box you type in scrolls to the top of the sheet.
+const vv = window.visualViewport;
+if (vv) {
+	const fit = () => {
+		const kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+		document.documentElement.style.setProperty('--kb', `${kb}px`);
+		document.documentElement.style.setProperty('--vvh', `${Math.round(vv.height)}px`);
+	};
+	vv.addEventListener('resize', fit);
+	vv.addEventListener('scroll', fit);
+	fit();
+}
+document.addEventListener('focusin', (e) => {
+	const sheet = $('#sheet');
+	if (!e.target.matches?.('input, textarea') || !sheet?.contains(e.target)) return;
+	setTimeout(() => { sheet.scrollTop += e.target.getBoundingClientRect().top - sheet.getBoundingClientRect().top - 48; }, 350); // after the keyboard slides up
+});
+
 // ---------- shared state ----------
 export const state = {
 	menu: [], status: null, settings: null,

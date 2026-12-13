@@ -152,10 +152,11 @@ export function renderDock() {
 // ---------- review: say it back, say the total, write the cups, then take payment ----------
 function review() {
 	const total = orderTotal(order);
-	const name = h('input', {type: 'text', maxlength: 20, value: custName, placeholder: 'Optional', autocomplete: 'off', autocapitalize: 'words', 'aria-label': 'Name for the cups'});
+	const name = h('input', {type: 'text', maxlength: 20, value: custName, placeholder: 'Optional', autocomplete: 'off', autocapitalize: 'words', enterkeyhint: 'done', 'aria-label': 'Name for the cups'});
 	const cups = h('ol', {class: 'cuplines'});
 	const drawCups = () => { cups.textContent = ''; cupLines(order, custName).forEach((t) => cups.append(h('li', {}, t))); };
 	name.addEventListener('input', () => { custName = name.value; drawCups(); });
+	name.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); name.blur(); } }); // Done on the keyboard closes it
 	drawCups();
 	openSheet('Read it back', h('div', {class: 'stack'},
 		h('ul', {class: 'readback'}, order.map((l) => h('li', {}, readBackLine(l)))),

@@ -277,8 +277,8 @@ table.days { width: 100%; border-collapse: collapse; margin-top: 8px; font-size:
 /* ---------- sheet + toast ---------- */
 .sheet-bg { position: fixed; inset: 0; z-index: 30; background: rgba(24, 41, 42, 0.45); }
 .sheet {
-	position: fixed; z-index: 31; left: 0; right: 0; bottom: 0;
-	max-height: 88vh; overflow: auto;
+	position: fixed; z-index: 31; left: 0; right: 0; bottom: var(--kb, 0px);
+	max-height: calc(var(--vvh, 100vh) * 0.88); overflow: auto; overscroll-behavior: contain;
 	padding: 14px 16px calc(20px + env(safe-area-inset-bottom, 0px));
 	border-radius: 20px 20px 0 0; background: var(--paper);
 	box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.2);
