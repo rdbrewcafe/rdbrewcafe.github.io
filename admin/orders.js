@@ -2,7 +2,7 @@
 // Tap "Served" when it's handed over. Works on the till phone or on a second phone logged in to the app:
 // while this screen is open it checks for new orders every few seconds and buzzes when one comes in.
 import {h, peso, buzz, toast, orders, markServed} from './core.js';
-import {isCup} from '../lib/till.js';
+import {isCup, cupLines} from '../lib/till.js';
 
 const LATE_MIN = 7; // a card turns pink after this many minutes
 let seen = null;    // order ids already shown, so only new ones buzz
@@ -10,10 +10,9 @@ let seen = null;    // order ids already shown, so only new ones buzz
 const mins = (iso) => Math.max(0, Math.floor((Date.now() - new Date(iso)) / 60000));
 const waited = (iso) => { const m = mins(iso); return m < 1 ? 'just now' : `${m} min`; };
 
-// "Americano · iced · 50% sweet · Oat milk"
+// "Cafe Latte · hot · 50% sweet · Oat milk +₱25"
 function detail(l) {
-	if (!isCup(l)) return '';
-	return [l.name, l.temp, l.sweet != null && l.sweet !== 100 ? `${l.sweet}% sweet` : '', ...(l.addons || []).map((a) => a.name)].filter(Boolean).join(' · ');
+	return [l.name, l.temp, l.sweet != null && l.sweet !== 100 ? `${l.sweet}% sweet` : '', ...(l.addons || []).map((a) => (a.price ? `${a.name} +${peso(a.price)}` : a.name))].filter(Boolean).join(' · ');
 }
 
 function card({row, num}) {
@@ -21,10 +20,11 @@ function card({row, num}) {
 	return h('article', {class: `order${mins(row.created_at) >= LATE_MIN ? ' late' : ''}`},
 		h('header', {},
 			h('b', {class: 'num'}, `#${num}`),
-			h('span', {class: 'who'}, row.name || ''),
+			h('span', {class: `who${row.name ? '' : ' none'}`}, row.name || 'no name'),
 			h('small', {}, waited(row.created_at))),
-		h('ul', {}, cups.map((l) => h('li', {}, h('b', {}, `${l.qty}× ${l.code}`), h('span', {}, detail(l)))),
-			others.map((l) => h('li', {class: 'extra'}, h('b', {}, `${l.qty}×`), h('span', {}, l.name)))),
+		// what's written on each cup (same as the till's read-back), so the right cup goes to the right person
+		h('ul', {}, cups.map((l) => h('li', {}, h('b', {class: 'cup'}, `${l.qty > 1 ? `${l.qty}× ` : ''}${cupLines([{...l, qty: 1}], row.name)[0]}`), h('span', {}, detail(l)))),
+			others.map((l) => h('li', {class: 'extra'}, h('b', {}, `+ ${l.qty}× ${l.name}`)))),
 		h('button', {type: 'button', class: 'btn big served', onclick: () => {
 			buzz();
 			markServed(row, new Date().toISOString());
