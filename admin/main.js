@@ -1,14 +1,15 @@
-// rd.brew app: login, the five tabs, and keeping the open screen fresh.
-import {h, $, supabase, connected, state, bus, loadAll, loadMenu, loadStatus, loadToday, loadStock, pendingCount, flush, lowStock, hydrate, toast} from './core.js';
+// rd.brew app: login, the six tabs, and keeping the open screen fresh.
+import {h, $, supabase, connected, state, bus, loadAll, loadMenu, loadStatus, loadToday, loadStock, pendingCount, flush, lowStock, hydrate, toast, waitingCount} from './core.js';
 import {ADMIN_EMAIL} from '../lib/data.js';
 import {renderSell, renderDock} from './sell.js';
+import {renderOrders} from './orders.js';
 import {renderToday} from './today.js';
 import {renderMoney} from './money.js';
 import {renderMenu} from './menu.js';
 import {renderMore, setMorePage} from './more.js';
 import {uploadPending, cleanOldProofs} from './photos.js';
 
-const VIEWS = {sell: renderSell, today: renderToday, money: renderMoney, menu: renderMenu, more: renderMore};
+const VIEWS = {sell: renderSell, orders: renderOrders, today: renderToday, money: renderMoney, menu: renderMenu, more: renderMore};
 let current = 'sell';
 
 function go(name) {
@@ -25,10 +26,10 @@ document.addEventListener('go', (e) => go(e.detail));
 document.addEventListener('reload-menu', () => loadMenu());
 
 // re-draw the open screen when its data changes, but never while someone is typing in it or a sheet is open
-const NEEDS = {menu: ['sell', 'menu'], status: ['sell', 'today'], money: ['money'], stock: ['sell', 'more'], schedule: ['today', 'more'], spots: ['today']};
+const NEEDS = {menu: ['sell', 'menu'], status: ['sell', 'today'], money: ['money', 'orders'], orders: ['orders'], stock: ['sell', 'more'], schedule: ['today', 'more'], spots: ['today']};
 bus.addEventListener('change', (e) => {
 	const what = e.detail;
-	if (what === 'status' || what === 'sync' || what === 'stock') renderTop();
+	if (['status', 'sync', 'stock', 'money', 'orders'].includes(what)) renderTop();
 	if (!(NEEDS[what] || []).includes(current)) return;
 	const typing = document.activeElement?.closest?.('#view') && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
 	if (typing || !$('#sheet').hidden) return;
@@ -51,7 +52,18 @@ function renderTop() {
 	const more = document.querySelector('.tabbar [data-view="more"] em');
 	more.hidden = !low;
 	more.textContent = String(low);
+	const wait = waitingCount();
+	const ord = document.querySelector('.tabbar [data-view="orders"] em');
+	ord.hidden = !wait;
+	ord.textContent = String(wait);
 }
+
+// Orders screen open (often on the partner's phone): check for new orders every few seconds
+setInterval(() => {
+	if (current === 'orders' && document.visibilityState === 'visible' && navigator.onLine && document.body.classList.contains('in')) loadToday();
+}, 6000);
+// and keep the "3 min" on each card ticking even without signal
+setInterval(() => { if (current === 'orders' && $('#sheet').hidden) renderOrders($('#view')); }, 30000);
 window.addEventListener('online', renderTop);
 window.addEventListener('offline', renderTop);
 

@@ -263,7 +263,7 @@ table.days { width: 100%; border-collapse: collapse; margin-top: 8px; font-size:
 /* ---------- bottom tab bar ---------- */
 .tabbar {
 	position: fixed; z-index: 20; left: 0; right: 0; bottom: 0;
-	display: grid; grid-template-columns: repeat(5, 1fr);
+	display: grid; grid-template-columns: repeat(6, 1fr);
 	height: calc(var(--tab-h) + env(safe-area-inset-bottom, 0px));
 	padding-bottom: env(safe-area-inset-bottom, 0px);
 	background: var(--green);
@@ -331,3 +331,24 @@ body.has-order[data-view="sell"] .toast { bottom: calc(var(--tab-h) + env(safe-a
 
 /* "‹ Change the order" / "‹ Back to the read-back" at the top of the pay sheets */
 .backlink { justify-self: start; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--soft); font-size: 16px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- orders queue ---------- */
+.tabbar [data-view="orders"] em { background: var(--blush); }
+.orders { display: grid; gap: 12px; }
+.order { display: grid; gap: 10px; padding: 14px; border-radius: 14px; border: 1px solid var(--hair); background: var(--card); }
+.order.late { border-color: var(--blush); box-shadow: inset 6px 0 0 var(--blush); }
+.order header { display: flex; align-items: baseline; gap: 10px; }
+.order .num { font-weight: 900; font-size: 30px; letter-spacing: -0.04em; line-height: 1; }
+.order .who { flex: 1; min-width: 0; font-weight: 800; font-size: 20px; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.order header small { font-family: var(--mono); font-size: 13px; color: var(--faint); }
+.order.late header small { color: var(--bad); }
+.order ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.order li { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: baseline; }
+.order li b { font-weight: 900; font-size: 20px; letter-spacing: -0.02em; }
+.order li span { color: var(--soft); font-size: 15px; }
+.order li.extra b { font-size: 16px; }
+.order .served { background: var(--green); border-color: var(--green); }
+.served-list { display: grid; gap: 8px; }
+.served-list > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 10px; background: #EFEDE8; color: var(--soft); font-size: 14px; }
+.served-list span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.served-list b { color: var(--ink); }

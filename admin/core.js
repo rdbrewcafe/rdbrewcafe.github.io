@@ -113,6 +113,7 @@ export async function flush() {
 			if (error) break;
 			writeBox(readBox().filter((x) => !(x.table === item.table && x.row.id === item.row.id)));
 		}
+		await flushServed();
 	} finally {
 		flushing = false;
 		emit('sync');
@@ -120,6 +121,37 @@ export async function flush() {
 }
 window.addEventListener('online', flush);
 setInterval(flush, 15000);
+
+// ---------- served marks (Orders tab, supabase/009_orders.sql) ----------
+// Kept apart from the outbox: a mark is a small update on a sale, and if it can't be sent it never holds up new sales.
+// {saleId: time served, or null for "not yet"}; the phone's own mark wins until the database has it.
+const SERVED = 'rdbrew:served';
+const readServed = () => { try { return JSON.parse(localStorage.getItem(SERVED) || '{}'); } catch { return {}; } };
+const writeServed = (m) => { try { localStorage.setItem(SERVED, JSON.stringify(m)); } catch {} };
+export const servedAt = (row) => { const m = readServed(); return row.id in m ? m[row.id] : row.served_at || null; };
+export function markServed(row, at) {
+	writeServed({...readServed(), [row.id]: at});
+	emit('orders');
+	flush();
+}
+async function flushServed() {
+	const waiting = new Set(pendingRows('sales').map((r) => r.id));
+	for (const [id, at] of Object.entries(readServed())) {
+		if (waiting.has(id)) continue; // the sale itself isn't on the database yet
+		const {data, error} = await supabase.from('sales').update({served_at: at}).eq('id', id).select('id, served_at');
+		if (error) break;
+		const m = readServed();
+		if (m[id] === at) { delete m[id]; writeServed(m); }
+		const row = data?.[0] && state.sales.find((r) => r.id === id);
+		if (row) row.served_at = data[0].served_at;
+	}
+}
+// Orders still to hand over: paid, not undone, has a cup. Oldest first; #1 is the day's first sale.
+export function orders() {
+	const byTime = [...state.sales].sort((a, b) => (a.created_at < b.created_at ? -1 : 1));
+	return byTime.map((r, i) => ({row: r, num: i + 1, served: servedAt(r)})).filter((o) => !o.row.voided && o.row.cups > 0);
+}
+export const waitingCount = () => orders().filter((o) => !o.served).length;
 
 // ---------- loading ----------
 const mergeById = (server, local) => {
