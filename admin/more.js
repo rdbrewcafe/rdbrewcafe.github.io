@@ -1,6 +1,6 @@
 // More: Reports, Feedback, This week (schedule), Stock, Account.
 import {h, peso, toast, failed, openSheet, closeSheet, state, emit, supabase, loadSchedule, loadStock, lowStock} from './core.js';
-import {report, manilaDay, addDays} from '../lib/till.js';
+import {report, manilaDay, addDays, discountLog, DISC_LABEL} from '../lib/till.js';
 import {safeUrl, DEFAULT_MENU} from '../lib/data.js';
 
 let page = '';
@@ -83,7 +83,7 @@ async function renderReports(root) {
 			h('span', {class: 'k'}, k), h('span', {class: 'track'}, h('span', {class: 'fill', style: `width:${(v / max) * 100}%`})), h('span', {class: 'v'}, fmt(v))))) : h('p', {class: 'hint'}, 'Nothing yet.'));
 	};
 	body.append(
-		h('div', {class: 'stats'}, stat('Sales', peso(r.sales), 'big'), stat('Cups', String(r.cups), 'big'), stat('Cash', peso(r.cash)), stat('QR', peso(r.qr)), stat('Expenses', peso(r.expenses)), stat('Profit', peso(r.profit), r.profit < 0 ? 'neg' : '')),
+		h('div', {class: 'stats'}, stat('Sales', peso(r.sales), 'big'), stat('Cups', String(r.cups), 'big'), stat('Cash', peso(r.cash)), stat('QR', peso(r.qr)), stat('Expenses', peso(r.expenses)), stat('Profit', peso(r.profit), r.profit < 0 ? 'neg' : ''), r.discounts ? stat('Senior / PWD off', peso(r.discounts)) : null),
 		bars('Best sellers (cups)', r.items, String),
 		bars('Add-ons sold', r.addons, String),
 		bars('Busy hours (cups)', r.hours, String),
@@ -91,7 +91,26 @@ async function renderReports(root) {
 		h('div', {class: 'card'}, h('h3', {}, 'Day by day'), r.days.length ? h('table', {class: 'days'},
 			h('thead', {}, h('tr', {}, h('th', {}, 'Day'), h('th', {}, 'Cups'), h('th', {}, 'Sales'), h('th', {}, 'Spent'))),
 			h('tbody', {}, r.days.map((d) => h('tr', {}, h('td', {}, new Date(`${d.day}T00:00:00Z`).toLocaleDateString('en-PH', {timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric'})), h('td', {}, String(d.cups)), h('td', {}, peso(d.sales)), h('td', {}, peso(d.expenses))))))
-			: h('p', {class: 'hint'}, 'Nothing yet.')));
+			: h('p', {class: 'hint'}, 'Nothing yet.')),
+		discountCard(discountLog(s.data)));
+}
+
+// Senior / PWD discounts are a tax deduction, but only with a log: date, name, ID number, what they bought, amount off.
+function discountCard(log) {
+	const date = (iso) => new Date(iso).toLocaleDateString('en-PH', {timeZone: 'Asia/Manila', month: 'short', day: 'numeric', year: 'numeric'});
+	const copy = async () => {
+		const rows = [['Date', 'Type', 'Name', 'ID number', 'Item', 'Price', 'Discount', 'Paid'],
+			...log.map((d) => [date(d.created_at), DISC_LABEL[d.kind], d.name, d.id_no, d.item, d.gross, d.discount, d.gross - d.discount])];
+		try { await navigator.clipboard.writeText(rows.map((r) => r.join('\t')).join('\n')); toast('Copied. Paste it into a spreadsheet.'); }
+		catch { toast('Couldn’t copy on this phone.', {bad: true}); }
+	};
+	return h('div', {class: 'card'}, h('h3', {}, 'Senior / PWD log (for BIR)'), log.length
+		? [h('div', {class: 'book'}, log.map((d) => h('div', {class: 'entry'},
+			h('span', {class: 't'}, date(d.created_at).replace(/, \d{4}$/, '')),
+			h('span', {class: 'w'}, `${DISC_LABEL[d.kind]} · ${d.name} · ID ${d.id_no} · ${d.item}`),
+			h('b', {class: 'a'}, `−${peso(d.discount)}`)))),
+			h('button', {type: 'button', class: 'btn ghost', onclick: copy}, 'Copy for a spreadsheet')]
+		: h('p', {class: 'hint'}, 'No Senior / PWD discounts in this range.'));
 }
 
 // ---------- schedule ----------

@@ -157,6 +157,7 @@ textarea { min-height: 80px; resize: vertical; }
 .say-total { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 14px; border-radius: 14px; background: var(--blush-soft); }
 .say-total small { font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--soft); }
 .say-total b { font-size: 44px; font-weight: 900; letter-spacing: -0.04em; line-height: 1; }
+.disc-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; border: 1.5px dashed var(--sage); font-size: 15px; font-weight: 700; }
 .cuplines { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; counter-reset: cup; }
 .cuplines li { counter-increment: cup; font-family: var(--mono); font-size: 16px; padding: 8px 10px; border: 1px dashed var(--sage); border-radius: 10px; }
 .cuplines li::before { content: counter(cup) ". "; color: var(--faint); }

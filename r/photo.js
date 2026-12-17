@@ -2,7 +2,7 @@
 // Phones that can share files get the share sheet (Save Image / Save to Photos); everyone also sees the picture with
 // "hold to save", which works in Messenger / Instagram / QR-scanner browsers where downloads and printing don't.
 import {saleRef} from '../lib/receipt.js';
-import {unitPrice} from '../lib/till.js';
+import {lineTotal, discount, DISC_LABEL} from '../lib/till.js';
 
 const W = 1080, M = 80;
 const C = {paper: '#F4F2ED', ink: '#18292A', soft: '#3F5354', faint: '#8E9897', hair: '#D3D5D0', rose: '#C86F6A'};
@@ -13,8 +13,9 @@ const manila = (iso, opts) => new Date(iso).toLocaleString('en-PH', {timeZone: '
 function rows(sale) {
 	return sale.items.map((l) => {
 		const cup = l.temp !== 'none';
-		const sub = [cup ? (l.temp === 'iced' ? 'Iced' : 'Hot') : '', cup ? `${l.sweet}% sweet` : '', ...(l.addons || []).map((a) => `+ ${a.name}`)].filter(Boolean).join(' · ');
-		return {head: `${l.qty}× ${l.name}`, amt: peso(unitPrice(l) * l.qty), sub};
+		const sub = [cup ? (l.temp === 'iced' ? 'Iced' : 'Hot') : '', cup ? `${l.sweet}% sweet` : '', ...(l.addons || []).map((a) => `+ ${a.name}`),
+			l.disc ? `${DISC_LABEL[l.disc.kind]} −${peso(discount(l))}` : ''].filter(Boolean).join(' · ');
+		return {head: `${l.qty}× ${l.name}`, amt: peso(lineTotal(l)), sub};
 	});
 }
 

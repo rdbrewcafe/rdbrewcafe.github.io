@@ -3,7 +3,7 @@
 // (supabase/007_feedback.sql): anyone can add a row, only the admin login can read them.
 import {decodeSale, saleRef} from '../lib/receipt.js';
 import {DEFAULT_MENU} from '../lib/data.js';
-import {unitPrice} from '../lib/till.js';
+import {lineTotal, discount, DISC_LABEL} from '../lib/till.js';
 import {supabase} from '../lib/db.js';
 import {savePhoto} from './photo.js';
 
@@ -45,8 +45,9 @@ if (sale) {
 	$('r-meta').append(...meta.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)]));
 	for (const l of sale.items) {
 		const cup = l.temp !== 'none';
-		const what = [cup ? (l.temp === 'iced' ? 'Iced' : 'Hot') : '', cup ? `${l.sweet}% sweet` : '', ...(l.addons || []).map((a) => `+ ${a.name}${a.price ? ` ${peso(a.price)}` : ''}`)].filter(Boolean).join(' · ');
-		$('r-lines').append(h('li', {}, h('b', {}, `${l.qty}× ${l.name}`), h('span', {}, peso(unitPrice(l) * l.qty)), what ? h('small', {}, what) : null));
+		const what = [cup ? (l.temp === 'iced' ? 'Iced' : 'Hot') : '', cup ? `${l.sweet}% sweet` : '', ...(l.addons || []).map((a) => `+ ${a.name}${a.price ? ` ${peso(a.price)}` : ''}`),
+			l.disc ? `${DISC_LABEL[l.disc.kind]} 20% off −${peso(discount(l))}` : ''].filter(Boolean).join(' · ');
+		$('r-lines').append(h('li', {}, h('b', {}, `${l.qty}× ${l.name}`), h('span', {}, peso(lineTotal(l))), what ? h('small', {}, what) : null));
 	}
 	$('r-lines').after(h('div', {class: 'sum'}, h('span', {}, 'Total'), h('span', {}, peso(sale.total))));
 	$('save').addEventListener('click', async () => {

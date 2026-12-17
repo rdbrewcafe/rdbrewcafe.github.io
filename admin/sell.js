@@ -1,14 +1,15 @@
 // Sell: tap a drink to add it (iced, 100% sweet by default), adjust on the order line (+ Add-on for extras),
 // then Review: read it back, say the total, write the cups, then Cash or QR (GCash or any bank app).
 // Hold a drink for a second to mark it sold out (or back on). "+ Other item" adds anything else (water, snacks…).
+// Senior / PWD: on the read-back, 20% off one cup per ID (their own drink); name + ID number go in the BIR log.
 import {h, $, peso, uuid, buzz, toast, failed, openSheet, closeSheet, state, emit, queue, supabase, lowStock, thumb} from './core.js';
-import {orderTotal, orderCups, cashOptions, manilaDay, isCup, lineLabel, unitPrice, toggleAddon, readBackLine, cupLines, needsTemp} from '../lib/till.js';
+import {orderTotal, orderCups, cashOptions, manilaDay, isCup, lineLabel, lineTotal, discount, DISC_LABEL, toggleAddon, readBackLine, cupLines, needsTemp} from '../lib/till.js';
 import {visibleItems, addonItems} from '../lib/data.js';
 import {addPhotoTo} from './photos.js';
 import {showReceipt} from './receipt.js';
 
 let lastSale = null; // shown as a "Receipt QR" bar until the next sale or ×
-let order = []; // [{key, code, name, price, qty, temp, sweet, iced, hot, addons}]
+let order = []; // [{key, code, name, price, qty, temp, sweet, iced, hot, addons, disc}]
 let custName = ''; // the name written on this order's cups
 const SWEET = [100, 50, 0];
 
@@ -86,7 +87,7 @@ function add(d) {
 	buzz();
 	// no default when a drink comes both ways: the line waits for a tap on Iced or Hot (and can't be paid until then)
 	const temp = d.iced === false ? 'hot' : d.hot === false ? 'iced' : null;
-	const same = order.find((l) => l.code === d.code && l.temp === temp && l.sweet === 100 && !(l.addons || []).length);
+	const same = order.find((l) => l.code === d.code && l.temp === temp && l.sweet === 100 && !(l.addons || []).length && !l.disc);
 	if (same) same.qty += 1;
 	else order.push({key: uuid(), code: d.code, name: d.name, price: d.price, qty: 1, temp, sweet: 100, iced: d.iced !== false, hot: d.hot !== false});
 	renderDock();
@@ -104,7 +105,7 @@ function editAddons(l) {
 }
 function splitOne(l) {
 	l.qty -= 1;
-	const one = {...l, key: uuid(), qty: 1, addons: [...(l.addons || [])]};
+	const one = {...l, key: uuid(), qty: 1, addons: [...(l.addons || [])], disc: null};
 	order.splice(order.indexOf(l) + 1, 0, one);
 	renderDock();
 	return one;
@@ -144,8 +145,9 @@ export function renderDock() {
 				h('button', {type: 'button', 'aria-label': `One less ${l.code}`, onclick: () => { l.qty -= 1; if (l.qty <= 0) order = order.filter((x) => x !== l); renderDock(); }}, '−'),
 				h('b', {}, `${l.qty}×`),
 				h('button', {type: 'button', 'aria-label': `One more ${l.code}`, onclick: () => { l.qty += 1; renderDock(); }}, '+')),
-			h('div', {class: 'what'}, h('b', {class: `code${cup ? '' : ' other'}`}, lineLabel(l)), adds.length ? h('small', {}, adds.map((a) => a.code).join(' ')) : null),
-			h('span', {class: 'amt'}, peso(unitPrice(l) * l.qty)),
+			h('div', {class: 'what'}, h('b', {class: `code${cup ? '' : ' other'}`}, lineLabel(l)),
+				adds.length || l.disc ? h('small', {}, [...adds.map((a) => a.code), l.disc ? `${DISC_LABEL[l.disc.kind]} −${peso(discount(l))}` : ''].filter(Boolean).join(' ')) : null),
+			h('span', {class: 'amt'}, peso(lineTotal(l))),
 			cup ? h('div', {class: 'opts'},
 				l.iced && l.hot
 					? h('div', {class: `temp${l.temp ? '' : ' need'}`, role: 'group', 'aria-label': `${l.code} iced or hot`},
@@ -181,12 +183,60 @@ function review() {
 		h('button', {type: 'button', class: 'backlink', onclick: closeSheet}, '‹ Change the order'),
 		h('ul', {class: 'readback'}, order.map((l) => h('li', {}, readBackLine(l)))),
 		h('div', {class: 'say-total'}, h('small', {}, 'Total'), h('b', {}, peso(total))),
+		order.filter((l) => l.disc).map((l) => h('div', {class: 'disc-row'},
+			h('span', {}, `${DISC_LABEL[l.disc.kind]} · ${l.disc.name} · ID ${l.disc.id_no} · ${l.code} −${peso(discount(l))}`),
+			h('button', {type: 'button', class: 'opt', onclick: () => { l.disc = null; renderDock(); review(); }}, 'Remove'))),
+		orderCups(order) ? h('button', {type: 'button', class: 'btn ghost', onclick: seniorPwd}, 'Senior / PWD · 20% off') : null,
 		h('label', {}, 'Name for the cups', name),
 		orderCups(order) ? [h('p', {class: 'label'}, 'Write on the cups'), cups] : null,
 		h('div', {class: 'paytwo'},
 			h('button', {type: 'button', class: 'btn cash', onclick: () => payCash(total)}, 'Cash'),
 			h('button', {type: 'button', class: 'btn qr', onclick: () => payQr(total)}, 'QR'))));
 	document.activeElement?.blur(); // don't pop the keyboard over the read-back
+}
+
+// One cup per ID, and only their own drink. A line of 2+ cups gives up one cup to carry the discount.
+function seniorPwd() {
+	let kind = 'senior';
+	const cups = order.filter((l) => isCup(l) && (!l.disc || l.qty > 1));
+	if (!cups.length) return toast('Every cup already has a discount.');
+	let pick = cups.length === 1 ? cups[0] : null;
+	const kinds = h('div', {class: 'seg'});
+	const drawKinds = () => {
+		kinds.textContent = '';
+		Object.entries(DISC_LABEL).forEach(([k, label]) => kinds.append(h('button', {type: 'button', class: k === kind ? 'on' : '', 'aria-pressed': String(k === kind), onclick: () => { kind = k; drawKinds(); }}, label)));
+	};
+	const drinks = h('div', {class: 'addons'});
+	const drawDrinks = () => {
+		drinks.textContent = '';
+		cups.forEach((l) => {
+			const one = {...l, qty: 1, disc: null};
+			drinks.append(h('button', {type: 'button', class: `addon${l === pick ? ' on' : ''}`, 'aria-pressed': String(l === pick), onclick: () => { pick = l; drawDrinks(); }},
+				h('b', {}, readBackLine(one).replace(/^1 /, '')), h('small', {}, `−${peso(discount({...one, disc: {}}))}`)));
+		});
+	};
+	drawKinds();
+	drawDrinks();
+	const who = h('input', {type: 'text', maxlength: 40, placeholder: 'As on the ID', autocomplete: 'off', autocapitalize: 'words', enterkeyhint: 'next', 'aria-label': 'Name on the ID'});
+	const idNo = h('input', {type: 'text', maxlength: 30, placeholder: 'ID number', autocomplete: 'off', enterkeyhint: 'done', 'aria-label': 'ID number'});
+	who.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); idNo.focus(); } });
+	openSheet('Senior / PWD · 20% off', h('form', {class: 'stack', onsubmit: (e) => {
+		e.preventDefault();
+		if (!pick) return toast('Which drink is theirs? Tap one.', {bad: true});
+		if (!who.value.trim() || !idNo.value.trim()) return toast('Type the name and ID number from the ID.', {bad: true});
+		const l = pick.qty > 1 ? splitOne(pick) : pick;
+		l.disc = {kind, name: who.value.trim(), id_no: idNo.value.trim()};
+		buzz();
+		renderDock();
+		review();
+	}},
+		h('button', {type: 'button', class: 'backlink', onclick: review}, '‹ Back to the read-back'),
+		h('p', {class: 'hint'}, 'Look at the ID first. 20% off their own drink only, 1 cup per ID, not on top of another promo.'),
+		kinds,
+		h('p', {class: 'label'}, 'Their drink'),
+		drinks,
+		h('div', {class: 'two'}, h('label', {}, 'Name on the ID', who), h('label', {}, 'ID number', idNo)),
+		h('button', {type: 'submit', class: 'btn big'}, 'Apply 20% off')));
 }
 
 function payCash(total) {
@@ -237,7 +287,10 @@ function record(method, total, paid, {receipt = true} = {}) {
 		paid,
 		change: Math.max(0, paid - total),
 		cups: orderCups(order),
-		items: order.map(({code, name, price, qty, temp, sweet, addons}) => ({code, name, price, qty, temp, sweet, ...(addons?.length ? {addons} : {})})),
+		items: order.map((l) => {
+			const {code, name, price, qty, temp, sweet, addons, disc} = l;
+			return {code, name, price, qty, temp, sweet, ...(addons?.length ? {addons} : {}), ...(disc ? {disc: {...disc, amount: discount(l)}} : {})};
+		}),
 		voided: false,
 		...(custName.trim() ? {name: custName.trim()} : {}),
 	};
