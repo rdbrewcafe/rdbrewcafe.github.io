@@ -3,8 +3,9 @@
 // Hold a drink for a second to mark it sold out (or back on). "+ Other item" adds anything else (water, snacks…).
 // Senior / PWD: on the read-back, 20% off one cup per ID (their own drink); name + ID number go in the BIR log.
 // Pay later: the order goes to Orders unpaid; Cash or QR on its Orders card saves the sale once they pay.
+// Cookie: ₱35, 3 for ₱99; with a drink it's a Merienda (₱129 together), priced by itself (lib/till.js cookieDeal).
 import {h, $, peso, uuid, buzz, toast, failed, openSheet, closeSheet, state, emit, queue, supabase, lowStock, thumb, unpaid, saveUnpaid, dropUnpaid} from './core.js';
-import {orderTotal, orderCups, cashOptions, manilaDay, isCup, lineLabel, lineTotal, discount, DISC_LABEL, toggleAddon, readBackLine, cupLines, needsTemp} from '../lib/till.js';
+import {orderTotal, orderCups, cashOptions, manilaDay, isCup, lineLabel, lineTotal, discount, DISC_LABEL, COOKIE, priceCookies, toggleAddon, readBackLine, cupLines, needsTemp} from '../lib/till.js';
 import {visibleItems, addonItems} from '../lib/data.js';
 import {addPhotoTo} from './photos.js';
 import {showReceipt} from './receipt.js';
@@ -54,6 +55,11 @@ export function renderSell(root) {
 		});
 		grid.append(tile);
 	});
+	grid.append(h('button', {type: 'button', class: 'tile', style: '--c:#7A2E2E', 'aria-label': COOKIE.name, onclick: addCookie},
+		h('img', {src: thumb(COOKIE.code), alt: '', width: 160, height: 160, loading: 'eager', onerror: (e) => e.target.remove()}),
+		h('b', {}, 'Cookie'),
+		h('span', {}, COOKIE.name),
+		h('small', {}, `${peso(COOKIE.price)} · 3 for ${peso(COOKIE.three)}`)));
 	grid.append(h('button', {type: 'button', class: 'tile other', onclick: otherItem}, h('b', {}, '+'), h('span', {}, 'Other item'), h('small', {}, 'water, snacks…')));
 	root.append(grid, h('p', {class: 'hint'}, 'Tap to add · hold to mark sold out'));
 	renderDock();
@@ -87,6 +93,14 @@ function otherItem() {
 		h('div', {class: 'two'}, h('label', {}, 'Name', name), h('label', {}, 'Price', price)),
 		h('p', {class: 'hint'}, 'Counts as a sale, not as a cup.'),
 		h('button', {type: 'submit', class: 'btn big'}, 'Add to order')));
+}
+
+function addCookie() {
+	buzz();
+	const same = order.find((l) => l.code === COOKIE.code);
+	if (same) same.qty += 1;
+	else order.push({key: uuid(), code: COOKIE.code, name: COOKIE.name, price: COOKIE.price, qty: 1, temp: 'none', sweet: null});
+	renderDock();
 }
 
 function add(d) {
@@ -143,6 +157,7 @@ export function renderDock() {
 	}
 	dock.hidden = false;
 	document.body.classList.add('has-order');
+	priceCookies(order);
 	const lines = h('div', {class: 'lines'});
 	order.forEach((l) => {
 		const cup = isCup(l), adds = l.addons || [];
@@ -152,7 +167,8 @@ export function renderDock() {
 				h('b', {}, `${l.qty}×`),
 				h('button', {type: 'button', 'aria-label': `One more ${l.code}`, onclick: () => { l.qty += 1; renderDock(); }}, '+')),
 			h('div', {class: 'what'}, h('b', {class: `code${cup ? '' : ' other'}`}, lineLabel(l)),
-				adds.length || l.disc ? h('small', {}, [...adds.map((a) => a.code), l.disc ? `${DISC_LABEL[l.disc.kind]} −${peso(discount(l))}` : ''].filter(Boolean).join(' ')) : null),
+				adds.length || l.disc || l.code === COOKIE.code ? h('small', {}, [...adds.map((a) => a.code), l.disc ? `${DISC_LABEL[l.disc.kind]} −${peso(discount(l))}` : '',
+					l.merienda ? `Merienda${l.merienda > 1 ? ` ×${l.merienda}` : ''}` : l.qty >= 3 && l.code === COOKIE.code ? `3 for ${peso(COOKIE.three)}` : ''].filter(Boolean).join(' ')) : null),
 			h('span', {class: 'amt'}, peso(lineTotal(l))),
 			cup ? h('div', {class: 'opts'},
 				l.iced && l.hot
@@ -299,8 +315,9 @@ function payQr(total, tab = null) {
 
 // What a sale keeps of each order line (1 shot and the Senior / PWD discount only when there is one).
 const saleItems = (lines) => lines.map((l) => {
-	const {code, name, price, qty, temp, shot, sweet, addons, disc} = l;
-	return {code, name, price, qty, temp, ...(shot ? {shot} : {}), sweet, ...(addons?.length ? {addons} : {}), ...(disc ? {disc: {...disc, amount: discount(l)}} : {})};
+	const {code, name, price, qty, temp, shot, sweet, addons, disc, charge, merienda} = l;
+	return {code, name, price, qty, temp, ...(shot ? {shot} : {}), sweet, ...(addons?.length ? {addons} : {}), ...(disc ? {disc: {...disc, amount: discount(l)}} : {}),
+		...(charge != null ? {charge} : {}), ...(merienda ? {merienda} : {})};
 });
 
 // tab: a pay-later order being paid now; it keeps its id, time and lines, and the order being rung up is left alone.
