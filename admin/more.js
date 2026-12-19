@@ -1,6 +1,6 @@
 // More: Reports, Feedback, This week (schedule), Stock, Account.
 import {h, peso, toast, failed, openSheet, closeSheet, state, emit, supabase, loadSchedule, loadStock, lowStock} from './core.js';
-import {report, manilaDay, addDays, discountLog, DISC_LABEL} from '../lib/till.js';
+import {report, reportCsv, manilaDay, addDays, discountLog, DISC_LABEL} from '../lib/till.js';
 import {safeUrl, DEFAULT_MENU} from '../lib/data.js';
 
 let page = '';
@@ -62,20 +62,43 @@ async function renderFeedback(root) {
 }
 
 // ---------- reports ----------
-let range = 7;
+// range: days back from today, or 0 for the dates picked below the chips.
+let range = 7, picked = null;
+function downloadCsv(name, text) {
+	// The BOM lets Excel read ₱ and ñ right.
+	const url = URL.createObjectURL(new Blob(['﻿' + text], {type: 'text/csv'}));
+	const a = h('a', {href: url, download: name});
+	document.body.append(a); a.click(); a.remove();
+	setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 async function renderReports(root) {
 	root.append(back(root, 'Reports'));
-	const chips = h('div', {class: 'seg'}, [[1, 'Today'], [7, '7 days'], [30, '30 days'], [3650, 'All']].map(([n, label]) => h('button', {type: 'button', class: n === range ? 'on' : '', onclick: () => { range = n; root.textContent = ''; renderReports(root); }}, label)));
+	const today = manilaDay();
+	const redraw = () => { root.textContent = ''; renderReports(root); };
+	const chips = h('div', {class: 'seg'}, [[1, 'Today'], [7, '7 days'], [30, '30 days'], [3650, 'All'], [0, 'Pick dates']].map(([n, label]) => h('button', {type: 'button', class: n === range ? 'on' : '', onclick: () => { range = n; redraw(); }}, label)));
+	root.append(chips);
+	if (!range) {
+		picked = picked || {from: addDays(today, -1), to: addDays(today, -1)};
+		const pick = (key) => h('input', {type: 'date', value: picked[key], max: today, onchange: (e) => {
+			if (!e.target.value) return;
+			picked = {...picked, [key]: e.target.value};
+			if (picked.from > picked.to) picked = key === 'from' ? {...picked, to: picked.from} : {...picked, from: picked.to};
+			redraw();
+		}});
+		root.append(h('div', {class: 'dates'}, h('label', {}, 'From', pick('from')), h('label', {}, 'To', pick('to'))));
+	}
 	const body = h('div', {class: 'stack'}, h('p', {class: 'hint'}, 'Loading…'));
-	root.append(chips, body);
-	const from = addDays(manilaDay(), -(range - 1));
+	root.append(body);
+	const from = range ? addDays(today, -(range - 1)) : picked.from, to = range ? today : picked.to;
 	const [s, e] = await Promise.all([
-		supabase.from('sales').select('day, created_at, spot, method, total, cups, items, voided').gte('day', from),
-		supabase.from('expenses').select('day, amount, voided').gte('day', from),
+		supabase.from('sales').select('day, created_at, spot, method, total, cups, items, voided').gte('day', from).lte('day', to),
+		supabase.from('expenses').select('day, created_at, category, note, amount, from_box, voided').gte('day', from).lte('day', to),
 	]);
 	body.textContent = '';
 	if (s.error || e.error) return body.append(h('p', {class: 'banner warn'}, 'Couldn’t load reports. Check your signal.'));
 	const r = report(s.data, e.data);
+	const file = `rd-brew-${range === 3650 ? 'all' : from === to ? from : `${from}-to-${to}`}.csv`;
+	body.append(h('button', {type: 'button', class: 'btn ghost', disabled: !r.days.length, onclick: () => downloadCsv(file, reportCsv(s.data, e.data))}, 'Download CSV'));
 	const stat = (label, value, cls = '') => h('div', {class: `stat ${cls}`}, h('small', {}, label), h('b', {}, value));
 	const bars = (title, rows, fmt) => {
 		const max = Math.max(1, ...rows.map(([, v]) => v));

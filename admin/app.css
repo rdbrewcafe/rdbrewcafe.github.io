@@ -77,7 +77,7 @@ h3.sub { margin-top: 6px; }
 .card { background: var(--card); border: 1px solid var(--hair); border-radius: 12px; padding: 14px; }
 label { display: grid; gap: 6px; font-weight: 700; font-size: 14px; color: var(--soft); }
 label small { font-weight: 500; color: var(--faint); }
-input[type="text"], input[type="email"], input[type="password"], input[type="url"], input[type="number"], textarea {
+input[type="text"], input[type="email"], input[type="password"], input[type="url"], input[type="number"], input[type="date"], textarea {
 	width: 100%; min-height: 48px; padding: 11px 12px; border: 1px solid #C9CDC9; border-radius: 10px; background: #fff; font-weight: 600; font-size: 16px;
 }
 textarea { min-height: 80px; resize: vertical; }
@@ -99,6 +99,8 @@ textarea { min-height: 80px; resize: vertical; }
 .seg { display: flex; gap: 6px; flex-wrap: wrap; }
 .seg button { min-height: 44px; padding: 8px 14px; border-radius: 999px; border: 1.5px solid var(--hair); background: var(--card); font-weight: 800; font-size: 14px; }
 .seg button.on { background: var(--night); color: var(--paper); border-color: var(--night); }
+.dates { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.dates input { min-width: 0; }
 .picks { display: flex; gap: 6px; flex-wrap: wrap; }
 .picks button { min-height: 38px; padding: 6px 12px; border-radius: 999px; border: 1px dashed var(--sage); background: transparent; font-weight: 700; font-size: 14px; }
 
