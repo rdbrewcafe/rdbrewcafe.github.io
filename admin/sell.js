@@ -3,7 +3,7 @@
 // Hold a drink for a second to mark it sold out (or back on). "+ Other item" adds anything else (water, snacks…).
 // Senior / PWD: on the read-back, 20% off one cup per ID (their own drink); name + ID number go in the BIR log.
 // Pay later: the order goes to Orders unpaid; Cash or QR on its Orders card saves the sale once they pay.
-// Cookie: ₱35, 3 for ₱99; with a drink it's a Merienda (₱129 together), priced by itself (lib/till.js cookieDeal).
+// Cookie: ₱35, 3 for ₱99, priced by itself (lib/till.js cookieDeal; Merienda combo is there but off).
 import {h, $, peso, uuid, buzz, toast, failed, openSheet, closeSheet, state, emit, queue, supabase, lowStock, thumb, unpaid, saveUnpaid, dropUnpaid} from './core.js';
 import {orderTotal, orderCups, cashOptions, manilaDay, isCup, lineLabel, lineTotal, discount, DISC_LABEL, COOKIE, priceCookies, toggleAddon, readBackLine, cupLines, needsTemp} from '../lib/till.js';
 import {visibleItems, addonItems} from '../lib/data.js';
