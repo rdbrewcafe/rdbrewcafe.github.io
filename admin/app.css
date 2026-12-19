@@ -351,6 +351,9 @@ body.has-order[data-view="sell"] .toast { bottom: calc(var(--tab-h) + env(safe-a
 .order li.extra b { font-size: 15px; font-weight: 700; color: var(--soft); }
 .order .who.none { color: var(--faint); font-weight: 700; font-size: 15px; text-transform: none; }
 .order .served { background: var(--green); border-color: var(--green); }
+.order.unpaid { border: 2px dashed var(--blush); }
+.order .owed { margin: 0; display: flex; justify-content: space-between; align-items: baseline; padding: 8px 12px; border-radius: 10px; background: var(--blush-soft); font-weight: 800; }
+.order .owed b { font-size: 24px; font-weight: 900; }
 .served-list { display: grid; gap: 8px; }
 .served-list > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 10px; background: #EFEDE8; color: var(--soft); font-size: 14px; }
 .served-list span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -26,7 +26,7 @@ document.addEventListener('go', (e) => go(e.detail));
 document.addEventListener('reload-menu', () => loadMenu());
 
 // re-draw the open screen when its data changes, but never while someone is typing in it or a sheet is open
-const NEEDS = {menu: ['sell', 'menu'], status: ['sell', 'today'], money: ['money', 'orders'], orders: ['orders'], stock: ['sell', 'more'], schedule: ['today', 'more'], spots: ['today']};
+const NEEDS = {menu: ['sell', 'menu'], status: ['sell', 'today'], money: ['money', 'orders'], orders: ['orders', 'sell'], stock: ['sell', 'more'], schedule: ['today', 'more'], spots: ['today']};
 bus.addEventListener('change', (e) => {
 	const what = e.detail;
 	if (['status', 'sync', 'stock', 'money', 'orders'].includes(what)) renderTop();

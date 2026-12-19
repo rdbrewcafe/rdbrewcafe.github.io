@@ -135,9 +135,9 @@ export function markServed(row, at) {
 	flush();
 }
 async function flushServed() {
-	const waiting = new Set(pendingRows('sales').map((r) => r.id));
+	const waiting = new Set([...pendingRows('sales'), ...unpaid()].map((r) => r.id));
 	for (const [id, at] of Object.entries(readServed())) {
-		if (waiting.has(id)) continue; // the sale itself isn't on the database yet
+		if (waiting.has(id)) continue; // the sale itself isn't on the database yet (or isn't paid yet)
 		const {data, error} = await supabase.from('sales').update({served_at: at}).eq('id', id).select('id, served_at');
 		if (error) break;
 		const m = readServed();
@@ -146,12 +146,21 @@ async function flushServed() {
 		if (row) row.served_at = data[0].served_at;
 	}
 }
-// Orders still to hand over: paid, not undone, has a cup. Oldest first; #1 is the day's first sale.
+// ---------- pay later ----------
+// Orders made first and paid after serving. They live on this phone only and aren't sales (or in any total) until paid;
+// paying saves them as a normal sale with the same id and time, so the order number and served mark carry over.
+const UNPAID = 'rdbrew:unpaid';
+export const unpaid = () => { try { return JSON.parse(localStorage.getItem(UNPAID) || '[]'); } catch { return []; } };
+const writeUnpaid = (list) => { try { localStorage.setItem(UNPAID, JSON.stringify(list)); } catch {} emit('orders'); };
+export const saveUnpaid = (row) => writeUnpaid([...unpaid().filter((r) => r.id !== row.id), {...row, unpaid: true}]);
+export const dropUnpaid = (id) => writeUnpaid(unpaid().filter((r) => r.id !== id));
+
+// Orders still to hand over (or still to pay): not undone, has a cup. Oldest first; #1 is the day's first order.
 export function orders() {
-	const byTime = [...state.sales].sort((a, b) => (a.created_at < b.created_at ? -1 : 1));
-	return byTime.map((r, i) => ({row: r, num: i + 1, served: servedAt(r)})).filter((o) => !o.row.voided && o.row.cups > 0);
+	const byTime = [...state.sales, ...unpaid()].sort((a, b) => (a.created_at < b.created_at ? -1 : 1));
+	return byTime.map((r, i) => ({row: r, num: i + 1, served: servedAt(r)})).filter((o) => !o.row.voided && (o.row.cups > 0 || o.row.unpaid));
 }
-export const waitingCount = () => orders().filter((o) => !o.served).length;
+export const waitingCount = () => orders().filter((o) => !o.served || o.row.unpaid).length;
 
 // ---------- loading ----------
 const mergeById = (server, local) => {
